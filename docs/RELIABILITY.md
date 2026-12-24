@@ -2,8 +2,8 @@
 
 ## Data integrity
 
-PostgreSQL is authoritative. Schema changes are reviewed migrations applied by
-`bun run db:migrate`; an applied migration is never edited.
+Supabase Postgres is authoritative. Schema changes are reviewed SQL migrations under
+`supabase/migrations/`; never edit an applied migration.
 
 ## Jobs and retries
 
@@ -12,4 +12,7 @@ already happened.
 
 ## Releases and recovery
 
-> How a release is verified, rolled back and recovered, and where backups live.
+The web app and the Omada Software Controller have separate health checks and deployment
+boundaries. Do not report an access point as connected, adopted or serving until the Omada
+controller confirms its state. Recovery procedures for Supabase and the controller endpoint
+must preserve account and AP records.

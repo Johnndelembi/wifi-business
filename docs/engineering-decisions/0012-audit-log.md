@@ -40,5 +40,5 @@ scope, and HashiFi's team for everything, from evidence rather than prose.
 
 Every service that changes state calls the audit writer with a typed action and its bounded change;
 a new action needs its type and validation first. The existing `audit_logs` model is replaced in the
-new baseline (business-scopes M1). Retention: kept while the business exists; sign-in events for 90
+legacy baseline (ADR-0011). Retention: kept while the business exists; sign-in events for 90
 days.

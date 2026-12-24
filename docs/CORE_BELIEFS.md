@@ -11,20 +11,20 @@
 
 - Stay lean: no new service without a measured need. Shared platform services by purpose
   are the default; a dedicated instance needs a concrete, recorded reason.
-- The API owns rules and derived state; clients are replaceable delivery surfaces.
+- Server workflows own rules and derived state; clients are replaceable delivery surfaces.
 - Nothing reports success before the system that does the work confirms it.
 
 ## Delivery
 
-- Small, verifiable steps; every step ends with `bun run verify` passing.
-- Releases go through the GitHub pipeline only: CI builds immutable images and Dokploy
-  deploys them.
+- Small, verifiable steps; every step ends with `npm run verify` passing.
+- Run each service in its documented runtime and deployment environment. Keep web and network
+  device-control traffic on service boundaries that can receive the required protocols.
 - Renames and contract changes cut over cleanly; no compatibility shims for retired names.
-- Record accepted compromises in [backlog/technical-debt.md](backlog/technical-debt.md).
+- Record accepted compromises in [backlog/](backlog/README.md) with a clear retirement condition.
 
 ## Product safety
 
-- Access is granted by the router and reported only once the router confirms it.
+- Access is granted by the configured access point and reported only once it confirms it.
 - A voucher code is a credential.
 - Guests' personal data is minimal: an optional phone number and the device details the
   router reports.

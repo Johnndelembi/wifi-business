@@ -1,8 +1,8 @@
 # ADR-0006: Routers are managed through a tunnel they open to the platform
 
-Status: accepted, 29 October 2026, as proved in the router sim; widened the same day with
-per-router allocation (decision 4). The production endpoint is not yet provisioned (see What
-remains open).
+Status: superseded on 21 December 2026 by
+[ADR-0018](0018-supabase-auth-and-network-providers.md); retained as historical context for the
+removed MikroTik tunnel implementation.
 
 ## Context
 
@@ -56,8 +56,7 @@ sit behind an ISP router, often behind carrier-grade NAT, with no inbound port a
 
 ## Evidence
 
-Router sim (RouterOS 7.25 CHR behind QEMU's outbound-only user network,
-[runbook](../runbooks/router-sim.md)): a factory-fresh router bootstrapped with the tunnel
+Router sim (RouterOS 7.25 CHR behind QEMU's outbound-only user network): a factory-fresh router bootstrapped with the tunnel
 handshakes with the hub unaided; the direct API path is closed (`available-from 10.88.0.1/32`);
 setup applies and verifies 14 changes over the tunnel alone; after the hub restarts the router
 re-establishes the tunnel within about 45 seconds; a router switched between an IPv4 portal and
@@ -65,9 +64,8 @@ re-establishes the tunnel within about 45 seconds; a router switched between an 
 
 ## What remains open
 
-- **The production endpoint** is built, not yet proved: the `tunnel` service
-  ([deploy runbook](../runbooks/deploy.md#the-management-tunnel)) runs WireGuard on the host's
-  network and reads its peers from the API, which also covers decision 5.
+- **The production endpoint** was not provisioned before the tunnel service and its API were retired
+  on 21 December 2026.
 - **Long router operations behind the proxy.** Setup takes about 17 seconds on the sim and
   completes over HTTP (a 25-second request was checked on Bun), but Cloudflare ends a proxied
   request at 100 seconds. If a real board approaches that, setup becomes a job whose progress

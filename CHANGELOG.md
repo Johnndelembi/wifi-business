@@ -2,406 +2,136 @@
 
 ## Unreleased
 
-- The tunnel service reaches the API through Traefik on the same server (`API_ADDRESS`,
-  `127.0.0.1:443`), not out through Cloudflare: router logins (RADIUS), the peer list and the portal
-  pages no longer depend on the internet round trip. TLS still verifies the public host's certificate.
+- Fixed package expiry sending an epoch timestamp where Omada expects a remaining duration.
+  Recompute after login and preserve the original deadline on retries. Added durable expiry and
+  owner-requested Unauthenticate work, device leases, newer-entitlement protection and controller
+  readback before reporting cutoff. Used vouchers remain used and historical income stays intact.
+- Added Device binding navigation, a form for MAC/IP/package/AP, and explicit owner authorization
+  after saving. Verify the live device before applying its package, retain immutable snapshots,
+  keep activation idempotent and allow manual unauthentication. Manual bindings do not record sales
+  or bypass proof for mobile-money purchases. Agents have no access to this workflow.
 
-- `apps/api/src/core` imports no area: sign-in (Better Auth) is in `core/auth`, the account API in
-  `people/account`, what service access allows in `core/access/service-pause.ts`, the live hub in
-  `network/live`, and the router and venue records beside their areas. No behaviour changes.
+- Added actual Omada signal strength in dBm, activation/last-seen/check times, automatic refresh
+  and Online/Offline/Unknown filters to Connected devices. Save AP observations atomically and
+  hide stale signals; offline badges no longer appear green. Overview income and weekly totals
+  now include each successfully activated voucher's saved price once, with a voucher/mobile-money
+  breakdown. Unused/pending vouchers and test-mode payments stay excluded. Added migration and
+  database coverage for presence transitions, reporting, date boundaries and account scope.
 
-- The web's largest files are split by job, and the guest portal lives in `components/guest/portal/`
-  (the `/join` route and the editor's preview both use it). The router hotspot pages moved from
-  `apps/api/mikrotik-files` to `apps/api/src/network/provisioning/portal-pages`. No behaviour changes.
+- Fixed captive-portal tabs hiding the voucher and package forms when redirect details were
+  missing. Recover the device only from an exact active controller match on the account's AP/SSID,
+  use scoped encrypted connection tickets, and show a refresh action when identification fails.
+  Voucher secrets now work on local HTTP, blocked browser storage is handled, and changing tabs
+  preserves the pending voucher state. Payment/webhook and controller-confirmation gates remain.
+  The owner confirmed the fix with a successful real-device voucher test.
 
-- The API's largest files are split by job: the firewall rule placement out of the setup steps;
-  invoices into issuing, reminders and Billing's reads; the counter sale and staff's payment lists
-  out of the online purchase; router issues out of the issues workflow; running a router's setup out
-  of the routers service. Drawing an unused voucher code is one helper. No behaviour changes.
+- Unified guest portal URLs with the site base: localhost uses the machine LAN address, while
+  Vercel uses the public site/canonical deployment domain. Removed the separate portal-origin
+  override. Added confirmed-URL tracking and automatic controller reconciliation, local address
+  change handling, Device Management host readback and LAN access to the HTTP guest portal.
 
-- A guest who pays on the portal sees the voucher's switch PIN once on the receipt, as a guest who
-  types a code does: made when the paying device is signed in, kept sealed on the payment until the
-  paying session's next status check, then cleared (migration `20261128940000_paid_switch_pin`).
-  The status answer is not cached.
+- Confirmed the pilot's direct Omada adoption, serial/account-site identity and applied guest
+  SSID/portal policy after the owner's successful connection. Recorded remaining local address/
+  portal-port and configuration-refresh gaps, guest/payment acceptance and production setup in the
+  active plan. This audit did not change the AP or initiate payments.
 
-- Mobile money and SMS providers are each one file behind a gateway (`sales/payments/providers/`,
-  `sales/sms/providers/`), owning their API, statuses, webhook format and signature, the amounts they
-  take and their settings. `PAYMENTS_PROVIDER` and `SMS_PROVIDER` choose the one in use; every
-  provider set up stays built, and a payment or text records the provider that took it (migration
-  `20261128930000_provider_gateways`), so a switch strands nothing in flight. Webhooks move to
-  `/webhooks/payments/:provider` and `/webhooks/sms/:provider`. `FAKE_PROVIDERS` is replaced by the
-  stand-in providers `fake` and `outbox`. `core/config` no longer builds the payment, SMS or brand
-  adapters (ADR-0010, widened).
+- Replaced Device Key onboarding with serial/optional-MAC registration, the controller-generated
+  account Inform URL, guided AP setup, encrypted AP-login adoption and explicit discovery/adoption
+  states. Persist attempts before commands, resume ambiguous outcomes, verify account-site/MAC and
+  any reported serial, and remove temporary AP credentials after confirmation. Added a data-preserving
+  migration that privately archives old encrypted setup data and retires active cloud imports.
 
-- The verify gate, and so CI, checks the docs (every local link and heading anchor resolves, every doc
-  under `docs/` is indexed: `bun run check:docs`) and unused code (knip: `bun run check:unused`). The
-  tree passes both: exports used only in their own file are no longer exported, and six names nothing
-  used are removed (`currentWideEvent`, `RouterVerifyError`, `isRetryable`, the web's
-  `durationShort`, `DURATION_PRESETS` and `bucketFor`), with `@nestjs/testing`.
-- Local development's email and SMS outboxes and brand store default to `data/` at the repository
-  root again (the restructure had moved them under `apps/data/`); production was not affected.
-- The code is grouped by what the product does: `apps/api/src` is eight areas (core, people,
-  platform, venues, sales, guest, network, analytics), and the integration tests, `@hashinet/types`,
-  the web's components and the router sim follow them. Moves only; `services/`, `utils/` and
-  `serializers/` are gone ([restructure plan](docs/exec-plans/active/restructure.md)).
+- Fixed AP retries dropping in-progress Omada import receipts. Keep polling the existing import;
+  only an explicit owner retry can replace a confirmed failed receipt. Report safe operation names
+  and numeric controller errors instead of a generic rejection. Added async-import regressions.
 
-- Slice 7: one voucher across a venue's routers, through RADIUS (ADR-0015). Routers ask HashiNet for
-  every hotspot login and report every session over RADIUS, relayed by the tunnel service on
-  `10.88.0.1:1812-1813` to `/api/internal/radius`; no voucher sits on a router, and a voucher's limit
-  is its devices online at once across the venue. The first sign-in gets a switch PIN, shown once; a
-  new device on a voucher in use moves it only with the PIN, and the oldest device gives up its place
-  and leaves the voucher. Wrong PINs count per device: three wait 15 minutes, six lock that device
-  out until a release; fifteen on one voucher within the hour, from any devices, make every move
-  wait 15 minutes; devices holding a place are never stopped (migration
-  `20261128900000_pin_attempts`). Staff ending a session take its device off the voucher, so it signs
-  in again at the portal. Guests never reach the platform's tunnel address: setup drops their
-  traffic to it, and setup version 3 sets every router up again. A device comes back by its MAC address
-  to a free place or its own. Blocking a device blocks the vouchers it used too. Setup is versioned:
-  after a release, routers an older setup left are set up again, and one that stops opens a "needs
-  setting up again" issue for HashiNet's team. `PIN_KEY` is a new required secret. Removed: the voucher push to routers, the
-  voucher reconciler and its backlog route, per-user router limits, kicks by code. A package's data
-  limit is enforced as a cap, counted from its sessions.
-- The router sim runs two routers (or more) at one venue, `--router <n>`, on the management tunnel,
-  with the tunnel service's RADIUS relay in the hub. `guest-test` proves a voucher across them
-  through RADIUS: the switch PIN, a move only with it, a release at the counter, a return by MAC and
-  the cut-off at expiry. A router's accounting Stop no longer replaces why HashiNet ended a session
-  (moved to another device, released, a new speed) with "admin reset".
-- Invoices are never deleted. Removing a site cancels its unpaid invoice, and an onboarding package
-  made free cancels its unpaid one: kept with its number, shown as Cancelled on Billing and its PDF,
-  never owed, reminded or paid against, and the owner is emailed why. A venue charged again gets a
-  new invoice (migration `20261128600000_invoice_cancelled`).
-- A row's actions are text links, not buttons: underlined in the text colour, red when they end or
-  remove something.
-- HashiNet's Sales across businesses, with its fees, is for platform admins and managers only, as
-  Fees and Billing are; platform operators keep Usage.
-- The frame is wider: the menu and the page stay centred together, up to 104rem, so a page gets up
-  to 1280px instead of 1152px. Removing a passkey says to delete it from the device or password
-  manager too, as the copy left there gets in the way of a new one.
-- Account › Sign-in: each change takes its own proof. The session records which factor proved it:
-  new recovery codes take a passkey or the authenticator app, never a recovery code; replacing the app
-  takes its current code or a recovery code, given just now; someone with neither removes the app with
-  the passkey that stays (`POST /api/me/authenticator/remove`), or contacts support. `/api/me` serves
-  each change's rule, and Confirm offers only the factors it accepts.
-- Adding a passkey has a second step, Try it: the device is asked for the new passkey alone, and "It
-  works" shows once the API has seen it used. Passkeys show when they were last used
-  (`GET /api/me/passkeys`), and a device that already holds one says so. Short flows like this one fit
-  their content (`StepDialog`'s `fit`) at the same width and place.
-- A new passkey is filed under the email its person signs in with, set by the API, so a password
-  manager saves it as HashiNet and that address rather than matching it to another site's login.
-- Account › Sign-in: every change opens a dialog over a wider, flat page. Its flows use one shared dialog
-  with steps, `StepDialog`: one size and place through every step, where you are in a quiet line, an ×
-  at every step, and a question first where closing costs something (the new recovery codes, a
-  replacement whose old app has stopped). The scan step's button says "Confirm code".
-- A row that opens a page holds no buttons: the prototype's Issues, Payments and SMS credits lists and
-  the app's Payments lose their row buttons, and Record payment and Remind stay on the business's
-  bill. HashiNet's billing overview counts extra-site invoices among one-off charges. Packages, the
-  counter and the portal read a venue's packages in one query, and a business's second venue starts
-  with its first venue's portal.
-- Analytics (slice 5): Usage and Sales over a period, last, current or chosen dates, shown hourly,
-  daily, weekly or monthly. Usage has devices, sessions, data used, peak hours and the busiest
-  venues; Sales has takings, vouchers sold, the average sale, the best seller, takings by venue and
-  what guests buy. HashiNet's team sees sales across businesses and its fees. A venue's page shows
-  its last 7 days' sales. A week or month the period cuts short, and today, are drawn dashed, as so
-  far. The old summary and revenue reports and two usage tables, which nothing showed, are gone.
-- Settings › General (slice 5): the business's name, region, area and logo, changed by its owner and
-  read by its business managers. The logo heads HashiNet's menu for its people and shows on the
-  portal of any venue without its own. Settings lists General, Payments, Packages and Captive portal.
-- The brand store is swept on start and once a day: a stored image nothing references, an hour
-  old, is removed, which clears the portals' old background pictures from R2. A venue's own
-  package can only be of that venue's business, in the database too. On the guest portal, a link
-  that wraps keeps its full stop on its last line.
-- Settings › Captive portal (slice 5): a business's owner and managers set what guests see at each
-  venue, its theme or own two colours, the page it opens on, its logo, wording and terms, beside a
-  phone showing the real portal page by page, and what new venues start with. HashiNet's team keeps
-  the themes and what new businesses start with. Each is copied when a business or venue is
-  created, so a change reaches only what comes after. Every portal keeps what its guests saw; the
-  brand name, accent colour, radius, voucher label, ticket wording and background picture, which
-  the portal never showed, are gone.
-- Prices per venue (slice 5): a venue sells the business's packages at their price until the owner
-  or a business manager gives it its own price or stops selling one there, from Packages' venue
-  view; a venue's managers add packages sold only at their venue. A venue that sold only some
-  packages keeps selling just those.
-- A business's Venues and each venue's page (slice 5): every venue's status, routers and last 7
-  days; who runs it, its takings and its way to pay; Add a venue for the owner, opening on its way
-  online, and Edit venue for the owner and business managers. Venue managers get Venues in their
-  menu.
-- Sites open before paying (slice 5): the first comes with the venue; each more is a slot paid for
-  once (TSh 10,000, set on Fees), invoiced when it is added and open once paid, on the owner's bill
-  issue meanwhile. Only open sites reach a venue's routers, at once on every change. The sites a
-  venue already had stay open.
-- A Lipa namba names its provider, a network or a bank, and whoever sells reads it out as "M-Pesa
-  Lipa namba" or "CRDB Lipa namba". Lipa nambas added before keep working until someone changes
-  them and picks theirs.
-- Overdue bills set a business's service access by themselves (slice 4, step g; ADR-0014 widened):
-  a grace period once a month's fees are overdue, then read-only 14 days after the due date for a
-  business late before. Read-only sells nothing new, at the counter or on the portal, and changes no
-  packages or prices; vouchers already sold keep working. The owner's bill issue says selling is
-  paused, its managers get an issue of their own, the owner is emailed at each step, and paying
-  restores it at once. HashiNet's team holds a business at a state by hand from its page, with its
-  history; only the platform admin suspends. An invoice is now its PDF: the invoice page and How to
-  pay are gone, and Record payment says which invoice it settles.
-- Invoices download as PDFs that the API makes (slice 4, step e): one A4 page with who issues it,
-  the lines, payments and amount due, and how to pay, bank transfer first. Fees holds what they
-  print: the Lipa namba's name, the bank's branch and SWIFT code, and the issuer's details.
-- Ways to pay belong to the business (ADR-0017, 4, narrowed). Its owner and business managers keep
-  them in Settings › Payments, a table of Lipa nambas, mobile money numbers and bank accounts, each
-  with where it is used; one is the default, and removing another asks first and moves its venues
-  to the default. Each venue's managers choose the way its counter reads out. A mobile money sale
-  needs a way to pay and keeps the one read out, shown in Payments. Each venue's own ways moved to
-  its business, once each, the venue keeping the one it listed first. Remove buttons in tables read
-  red.
-- Getting paid (slice 4, steps a to d): HashiNet invoices each business on the 1st for the month
-  before (5% of each venue's net sales, 2.5% above TSh 2,000,000, a prorated minimum of TSh 5,000 a
-  serving venue), due on the 7th and emailed to the owner, and invoices a venue's package when it is
-  confirmed. Its admin and managers record payments (on an invoice, or the oldest first) and remind
-  owners; owners are reminded on a due date left unpaid. Screens: the platform's Payments, a
-  business's bill, an invoice, Fees, and the owner's Billing, with what they owe as an issue of
-  theirs. A package paid by hand became its invoice and its payment.
-- Router setup opens the guest WiFi: no password on the guest radio, set on that radio alone, so the
-  owner's own WiFi keeps its password (slice 2, step l, stage 1). Verify warns when the guest WiFi
-  may still ask for one, since a voucher's QR code joins it without.
-- The guest portal shows every guest the plans (slice 2, step k). Where the business takes payments
-  online, they buy there; otherwise the page lists the plans, says where to buy in person and shows
-  a number to call, if the venue gives one. The voucher page's button is Connect. A voucher's QR
-  code now joins the venue's WiFi, as any WiFi QR code does, and the guest types the code; the
-  portal's scanner, and the page a QR link opened outside the WiFi, are gone.
-- Outages (slice 2, step j): HashiNet pings from each router, and a router that answers with no
-  internet says "No internet", opens an issue that says so, and pauses selling with its own reason;
-  the guest portal says the WiFi has no internet and takes no code. When a router that stopped
-  serving serves again, guests whose paid time ran through the outage get it back, up to what they
-  had left, once; the router's issue says who got what, and the portal says how much was added back.
-- Selling pauses while no router serves guests: Sell stays, quieter, and a tap says why and what to
-  do. Screens show what they last loaded at once and refresh behind it. The phone's menu covers the
-  tab bar, so the person at its foot shows.
-- The counter (slice 2 of `build-in-slices.md`): a voucher exists only by its sale (ADR-0017).
-  - Sell a voucher from the Sell button, or the Sell tab on a phone: tap the package, choose cash or
-    mobile money, confirm with the money in hand. For mobile money the guest pays the venue to one of
-    the ways its owner or a manager sets on the venue's page (up to three: a Lipa namba, a bank or a
-    number), read out from the screen. The voucher shows at once as a QR code and a code, to send or
-    print. Printed batches, Print vouchers and revoking are gone.
-  - An owner or manager refunds a voucher while it is unused, recording how the money went back. A
-    refund is its own row on its day: takings show gross, refunds and net, and Payments names who
-    sold or refunded each row.
-  - Whoever is at the counter releases a voucher in use for a guest whose phone changed.
-  - An operator's Today shows who is ending soon and their own sales, with the cash to hand over.
-  - Live sessions, soonest to end first, with End session. Devices, with Block, Unblock and Remove:
-    a block is the business's own, at every venue, and anyone at the business can block; removing
-    forgets a device for that business alone.
-  - A business's team by invitation: business managers, venue managers and operators, each at the
-    venues they work at. A venue manager sees the people at their venues.
-  - The Audit log, filtered by who, venue, action and day. A router that stays unreachable is
-    audited once, with the count of failed syncs on its page, instead of a row every poll.
-  - Help for every business role. Next.js 16.4.5.
-- A venue's setup shows what its owner gets ready before the visit (their protected sign-in and a
-  package on sale), on the owner's Overview and on the setup issue: the owner is
-  there and sells HashiNet's team the first voucher.
-- Set up replaces a router's portal pages left over from an earlier install, such as a router reset
-  and reused, which pointed guests at the old router. It marks the pages it installs with a file
-  named by their hash, which Set up and Health check, since a stale page has the same size. Steps on
-  the router page are numbered 1, 2, 3 again.
-- A router's page names the port its hotspot runs on (its WiFi, or a port such as `ether2` on a board
-  without WiFi), changeable before Set up, and the setup script asks for the ISP router's address
-  instead of assuming the network's first one.
-- Onboarding a business (slice 3 of `build-in-slices.md`):
-  - HashiNet's admin invites managers and operators to its team, each only to a role below their
-    own; removing someone signs them out and gives back what they held.
-  - Issues: everything that needs someone, per workspace. Claim it (or act first), release it,
-    hand it to a colleague, or take it over from someone below you with a reason; every step is on
-    its history. A router that stops serving opens one for HashiNet's team and its business, and
-    closes once it serves again or is removed. The menu shows how many are open.
-  - A venue gets online through its package, then its setup. The owner says how the router should
-    come (Connect, Install, Launch, or talk first); HashiNet's team agrees the package line by line,
-    an onboarding fee for the business and what the plan brings, all on one bill; records its
-    payment by hand; and schedules the setup for whoever goes. The setup closes when the venue's
-    first guest is online. The owner's Overview walks these steps.
-  - HashiNet's operators see only the issues handed to them; a handed setup lets them add its
-    router and set it up, and they never see what a package costs.
-  - No router is added before a venue's setup is scheduled, and no venue serves a guest before its
-    owner has protected their sign-in.
-  - HashiNet's team has Businesses with each business's page, Venues, Routers and Team, and sees a
-    business's guests only as counts. The platform opens on Issues. Help has the guides for each.
-- HashiNet is rebuilt as businesses with owners, on the approved Hearth design (slice 1 of
-  `build-in-slices.md`):
-  - HashiNet's admin invites a business by email; its owner gives their details, the business and
-    its first venue, and signs in. The business starts with the platform's default packages.
-  - Sign-in is an email code or a passkey (with the device unlock); owners and HashiNet's team
-    protect their sign-in with an authenticator app or a passkey within their first 7 days.
-    Changing protection asks for proof that lasts 2 hours, and recovery codes are eight easy-to-read
-    codes.
-  - The owner has an Overview of today, Vouchers and Print vouchers (twelve cards to an A4 sheet),
-    Payments, Packages, Account and security, and Help; HashiNet's team has Businesses and each
-    venue's router page.
-  - The captive portal takes the 12-digit code from the voucher, in the venue's colours.
-  - Voucher codes are 12 digits with no prefix (ADR-0008); TSh 500 is the lowest price of a voucher;
-    removing a package stops it selling while its vouchers keep working.
-  - Every action is in the audit log, showing voucher codes included; the first build's admin,
-    staff and team, and the Tailwind and shadcn styling, are removed.
-- PRODUCT.md opens with the problem HashiNet solves, how the platform, businesses, venues, routers and
-  guests fit together, every role, and where the product stands today. The platform's top role is
-  its admin; a business's is its owner (ADR-0011).
-- The captive portal is at `/join`, as the voucher says "Join our WiFi": routers send guests there and
-  voucher QR codes carry `/join#code=…`. Every QR is built by one helper, so the previews no longer
-  lose the path when `NEXT_PUBLIC_PORTAL_URL` is set.
-- HashiFi is now HashiNet, "The platform for running WiFi businesses." (ADR-0016): the copy, the
-  `@hashinet/*` packages, the local database and test database `hashinet` and `hashinet_test`, the
-  log category, and the routers' management interface `hashinet-mgmt`, which a router's setup script
-  renames from `hashifi-mgmt`. HashiNet serves at `hashinet.hashikome.com` from 11 November 2026, on
-  its own database, Docker secrets, Dokploy stacks, R2 bucket and monitors; the HashiFi host and
-  everything named for it are retired.
-- HashiFi wears Hashikome's bonfire: midnight ink on mist, ember on the one action and on what is
-  alive, and a new mark, the open ring with the ember in its gap.
-- The deployment stack file is `deploy/docker-stack.yml`, and the release's Docker actions run on
-  Node 24 (buildx v4.4.1, login v4.7.0, build-push v7.4.0).
-- Local development uses HashiFi's own ports, each service's default plus HashiFi's +6 offset:
-  PostgreSQL 5438, API 4006 and web 3006. The database had taken 5437, the ZanLIS processor's. A
-  hand-built router lab points at 4006 too.
-  Production ports are unchanged.
-- Adding a router asks four plain questions, and list screens lead with their list: the same counts
-  as a line under the title, named actions, and Devices for what Users listed.
-- A venue can list sites guests may open before paying, such as a hotel's own website.
-- A venue is now a name and a location; the map and the other fields are gone.
-- Every router has its own page: connect, set up and serving, with progress and a result that
-  survive a refresh. Setup runs in the background, and the setup dialog is gone.
-- Setting up and checking a router work: both always failed, as an absent query flag was refused.
-- A router's portal pages stay exactly as rendered: Cloudflare was adding its script to them.
-- A router's bootstrap sets DNS before its tunnel: on a reset router the tunnel never connected,
-  as its endpoint is a host name.
-- Releases run through the shared `hashikome/actions` workflow, configured by `deploy/release.json`.
-- Services carry the product in their names (`hashifi-api`, `hashifi-web`, `hashifi-tunnel`).
-- Errors and wide events reach Sentry in production, each marked with its release.
-- One `.env.example` at the repository root replaces the API's and the deployment's, and an empty
-  secret file now stops the start.
-- The credentials standard: HashiFi starts from its own env values and Docker secrets alone, and
-  no document names a password manager.
-- The management tunnel: a `tunnel` service runs the platform's end of the routers' WireGuard
-  tunnels, keeps its peers in step with the API, and relays the pages routers fetch during setup.
-- Release pipeline: images, Docker stacks and CI, with every push to `main` deploying once
-  production is prepared. Production is `hashifi.hashikome.com`.
-- HashiFi launches on printed vouchers. Mobile money, assisted sales and SMS turn on when their
-  providers' credentials are set; until then guests see the voucher form and a price list.
-- Fixed: printed QR codes pointed at the API, which has no portal page, and printed cards told
-  the holder to ask for a voucher.
-- Guests buy WiFi on the portal with mobile money: they approve on their phone, the voucher is
-  issued, the router confirms it and the device goes online. The code is on their screen and sent
-  by SMS. Staff record assisted sales, and Payments shows who paid and who is owed access.
-- Fixed: two guests loading a portal at the same moment could crash its settings lookup.
-- Each venue has its own brand: name, logo, background, colours and wording, on its portal and
-  printed vouchers, with HashiFi as the default. Images live in Cloudflare R2, and on disk in
-  development. Portal Pages previews the real guest page.
-- `bun run router-sim demo` runs the whole system to use in a browser.
-- Design foundations in `DESIGN.md`: one provisional teal ladder, self-hosted Figtree on every page, flat surfaces and a
-  sidebar on the page ground, across the admin, the guest portal and the router's pages.
-- The captive portal is a web page at `/portal/login`: a guest enters a voucher and is online,
-  through the API, with the router confirming before anything reports success. A device
-  comes back by the router's MAC cookie, a block holds at the router, and sessions open from what
-  the router reports.
-- Guests are signed in by the API, and the router accepts no login from the network: a voucher
-  code never crosses the WiFi to the router, and nothing can guess at it. A device must be seen
-  by the router before a voucher starts, and a voucher goes active only once the router reports
-  that device online.
-- Fixed: the portal returned a voucher code to anyone naming a device's MAC address, trusted a
-  `link-login` from the request, and put codes in URLs; a voucher could start its clock at
-  another venue's router; the router's pages placed a guest's URL unescaped in a script.
+- Added an optional local-only controller network override to `npm run omada:up`, so a verified
+  router-DNS workaround survives controller restarts without putting private addresses in git.
+  Map Omada's `-7124` to a cloud Internet/DNS response error, preserving TLS validation and AP
+  identity checks; its installed error dictionary defines `-1501` as cloud busy.
 
-- The admin web runs on the new API: staff sign in with an email code and, for admins, an
-  authenticator app set up on a new page. Adding a router now saves it first, then gives its
-  script. Payments is removed from the admin until payments arrive (M6).
-- Fixed: saving a venue could have unassigned its manager, and editing a package would have
-  reactivated it and reset its device limit.
+- Fixed false AP serial/key mismatch errors for Omada onboarding receipts that contain a failed
+  Device Key and status but no serial. Preserve the actual failure code; `-1501` now points to
+  checking the documented Cloud Access/Device Management prerequisites. Pending or successful
+  receipts without a serial still cannot prove ownership. Added regression tests and stopped
+  displaying the same provisioning failure twice on an AP card.
 
-- The live view through the NestJS API: routers' connected guests and provisioning transcripts
-  pushed to signed-in staff, each manager seeing their own venues.
-- Fixed: the live socket accepted anyone and sent them every venue's guests and every
-  provisioning run.
+- Unified owner and agent sign-in on email/password at the owner's request. Agent management now
+  takes name, email and password; a protected UUID reservation makes profile/membership creation
+  atomic without bootstrapping an owner account. Added ADR-0026 and additive migrations after real
+  GoTrue tests exposed its delayed app-metadata write; public metadata cannot select roles. No Phone provider or SMS configuration is needed.
 
-- Team and audit through the NestJS API: admins add, change, suspend and remove staff and reset
-  a lost authenticator app; managers may run several venues; HashiFi always keeps an active
-  admin, even when two admins act on each other at once; everyone affected is emailed.
+- Implemented the approved owner, agent and guest workspace backends: package limits, six-digit
+  single-use voucher batches, scoped inventory/printing, atomic redemption, transaction filtering
+  and CSV export, guest/session history, profile/password management, agent pause/restore and
+  password resets, and published portal business/support details. No payout workflow was added.
+- Added durable Omada jobs, encrypted per-account site/operator credentials, trusted TLS,
+  Device Key receipt/serial/MAC verification, staged guest SSID/portal configuration, controller
+  status/client refresh and explicitly confirmed compatible firmware upgrades. Verified controller
+  profile readback and Hotspot Operator login with removable test fixtures, without changing the AP.
+  Pending AP discovery is global and cannot establish account ownership. Added automatic local
+  retries and documented the persistent controller and scheduler needed for deployment.
+- Fixed phone-only profile bootstrap to normalize Supabase Auth's digits-only phone and blank email,
+  preserving agent-only membership. Added its own migration and regression contract.
+- Applied the additive workspace migration to hosted Supabase with full TLS verification and
+  preserved existing data/history. Added isolated PostgreSQL migration/RLS and concurrent-redemption
+  tests, CI database checks and 34 offline payment/controller/credential tests. Preserved the
+  successful-webhook gate for mobile-money access and controller confirmation for both entitlements.
+  Verified real local owner/agent POST/PATCH workflows, all owner/agent screens and primary mobile
+  layouts with invented fixtures, then removed those test records. Physical reset/sticker adoption,
+  live guest access/expiry and deployment remain acceptance work.
 
-- Portal settings through the NestJS API: wording, colours and voucher defaults, with the API's
-  defaults until saved, validated field by field. No uploaded branding: HashiFi's logo ships
-  with the web (`apps/web/public/logo.svg`) and appears on the portal and printed vouchers.
+- Hardened the NuruPay webhook endpoint for all three final collection events, signed unsupported
+  events and unrelated orders. Added raw-body limits, endpoint-mode validation, bounded storage
+  calls, a public route description and post-response controller authorization. Kept durable event
+  deduplication and payment matching in the existing database transaction. Added 17 offline
+  contract tests to `npm run verify` and a local/future-production setup runbook. Local HTTP checks
+  passed without creating payments or changing database records; no deployment was made.
+- Corrected the local voucher prototype: package and quantity generate six-digit access codes,
+  with no customer mobile number or payment prompt. Added captive-portal voucher entry, automatic
+  simulated activation for one device, permanent used status and rejected reuse after expiry.
+  Recorded ADR-0024; online mobile-money checkout keeps its verified-webhook requirement.
+- Reviewed all 27 BongoNet owner navigation pages as a functional reference. Added the HashiNet
+  workflow mapping and a local interactive owner/agent/guest design prototype. The preview covers
+  package and AP creation, vouchers, transactions, connected devices, firmware, portal editing and
+  payment-to-controller state changes with invented data. Verified navigation, sample form actions,
+  role navigation, expiry and phone/tablet/desktop layouts. The owner approved the revised screens and backend implementation on 22 December 2026.
+- Confirmed the pilot hardware as EAP110-Outdoor EU V3.20. Installed official firmware 5.1.38
+  Build 20261203 and verified it after reboot. Configured the local Omada 6.3 controller and
+  confirmed the AP was adopted and Connected. Automated app provisioning and paid guest
+  authorization remain pending.
 
-- Analytics and revenue through the NestJS API, with one definition of revenue and every
-  figure by the Dar es Salaam business day and month. Managers see their venues' usage only.
-- Fixed: revenue counted vouchers that never worked, months followed the server's clock,
-  revenue on days without sessions was dropped, and managers saw every venue's package and
-  device shares.
+- Built the owner workspace with package editing, payment transactions and CSV export, AP
+  registration by Serial Number and Device Key, and a draft/publish captive-portal editor. Removed
+  owner wallet and withdrawal screens, routes, and schema; transactions are payment-only. Added guest
+  checkout, signed NuruPay webhook processing and durable device-access authorization. Only a
+  matched successful webhook records payment proof; a device stays pending until the controller
+  confirms access. Applied the owner-workspace and Omada external-portal migrations to Supabase and
+  verified their migration history.
+- Implemented TP-Link Omada v6 External Portal guest authorization. A verified successful webhook
+  triggers the documented Hotspot Operator login and EAP client authorization call. HashiNet checks
+  the guest's AP/site against a connected AP in the account, and marks the device online only after
+  Omada confirms. Added persisted portal context and a throttled retry claim. Live controller use
+  remains unverified because the Kiri controller is unconfigured and not publicly reachable.
+- Added visible page-header actions for access points, packages and voucher agents. Their create
+  forms stay available when loading existing records fails. AP and package writes use the applied
+  owner-workspace schema; agent creation uses the account workflow already in place. Write routes
+  identify missing database schema instead of returning only a generic save error.
 
-- Devices and sessions through the NestJS API: managers see guests' devices and sessions only
-  as their venues saw them; admins block, unblock and forget devices; managers end sessions at
-  their venues. Blocking ends a device's sessions everywhere.
-- Fixed: managers could list every venue's guests and their usage.
-
-- Vouchers through the NestJS API: batches for a package the venue sells, with codes from a
-  cryptographic generator; managers make and print their own venues' vouchers; admins revoke
-  unused ones, which stay on record. Printing is by batch or voucher id.
-- Fixed: voucher codes came from `Math.random` and could be guessed; printing put codes in the
-  URL; every batch overwrote the portal's voucher prefix; deleting vouchers removed sales
-  records.
-
-- Packages through the NestJS API: admins manage one catalogue and choose what each venue
-  sells; managers read what is on sale. The API enforces the price and throttle rules the form
-  pre-checked, refuses throttle settings the router would ignore, and keeps packages that
-  vouchers still use.
-
-- Routers through the NestJS API: managers see their venues' routers and backlog; admins add,
-  replace, delete, sync, probe, verify, set up and provision them. The bootstrap script is
-  generated for a saved router and opens its management tunnel when one is configured, with
-  one API password and key however often it is generated. No response carries a credential
-  but the script. Venue updates are `PUT`.
-- Fixed: the provisioning backlog counted every venue for managers; a connection test could
-  send a router's stored password to any address typed into the form.
-
-- Venues through the NestJS API: managers see only the venues they operate (another's is not
-  found), admins manage them, every change is audited, and a venue with routers cannot be
-  deleted. Every error has one shape (`code`, `message`, `details`); every request is a wide
-  event, refusals included; signed-in writes from other sites are refused.
-- Fixed: many routers onboarding at once could fail to get a tunnel address.
-
-- Staff sign in with an email code through Better Auth; admins must also use an authenticator
-  app, asked for at every sign-in. No sign-up (`bun run staff:add` adds people); one answer
-  whether or not an email is staff; rate limits per client address and per person; codes
-  stored keyed; every route requires active staff unless declared public. Email through
-  Resend, or an outbox directory in development.
-- Schema: `staff` (renamed from `admin_users`) holds role, status and venue scope beside
-  Better Auth's tables; guests' devices are `devices` (renamed from `wifi_customers`).
-
-- The API runs on NestJS 12 and Bun with Prisma on PostgreSQL 18 (build plan M3): a baseline
-  migration with UUIDv7 keys, `timestamptz` and `CHECK` constraints keeping voucher codes
-  upper-case (RouterOS compares them case-sensitively); validated configuration with Docker
-  secrets; health and readiness endpoints; background jobs as LogTape and Sentry wide events,
-  with voucher codes, credentials and personal data redacted.
-- Router provisioning, sync, expiry, reconciliation and the live monitor run on Prisma; router
-  secrets are sealed with AES-256-GCM; each router can be allocated a management tunnel once.
-- Fixed: an expired voucher still waiting on router confirmation stayed `pending_activation`
-  forever; it now expires. Voucher codes no longer appear in logs or audit records.
-- The router sim provisions through the real database store and sells vouchers through
-  `RouterSync`, in LAN and tunnel modes.
-- The Express, Drizzle and MySQL backend is removed.
-
-- HashiFi starts from a working hotspot system under `apps/api` and `apps/web`
-  ([ADR-0001](docs/engineering-decisions/0001-start-from-a-working-system.md)).
-- Repository structure from the Hashikome product template: product, architecture and
-  design documents, decisions, ExecPlans, runbooks and policies. The empty Django skeleton
-  is removed; the network architecture reference moved to `docs/design-docs/`.
-- Licensed under FSL-1.1-ALv2 (Shikome Technology Limited).
-- Bun manages packages: pnpm and npm files removed; packages renamed `@hashifi/api` and
-  `@hashifi/web`.
-- Toolchain (build plan M1): one root `bun.lock` with every dependency on its newest stable
-  release, pinned (Bun 1.4.4, Next.js 16.4.3, React 19.3.1, TypeScript 7.0.2); Biome formats and
-  lints; `bun run verify` runs format, lint, typecheck, the 170 tests and the web build. Type
-  errors now fail the web build.
-- `@hashifi/types` carries the API's JSON contract for packages, vouchers and portal settings;
-  no `any`, `undefined` fields or non-null assertions in the web or the kept API services
-  ([ADR-0004](docs/engineering-decisions/0004-types-without-any-or-undefined.md)).
-- Fixed: printing vouchers without saved portal settings crashed; a manager whose role loaded
-  late lost the preselected venue on voucher creation; the voucher preview showed the price with
-  decimals.
-- Removed what HashiFi does not use: the starter dashboard and its sample data, unused UI
-  components and assets, 30 unused dependencies, Vercel Analytics.
-- Named HashiFi throughout (interface, emails, router pages, cookie and storage keys); demo
-  accounts use `example.com`. The API refuses to start without `ENCRYPTION_KEY`.
-- Decided: email through Resend, BullMQ on Redis for queues, and sign-in from the shared
-  Hashikome identity service; on 29 October replaced by sign-in with Better Auth inside HashiFi
-  ([ADR-0007](docs/engineering-decisions/0007-sign-in-with-better-auth.md)).
+- Rebuilt the target account foundation on Next.js and Supabase: owner sign-up, password/passkey
+  sign-in, account creation, and owner-managed voucher-agent accounts. Applied the account schema to
+  the configured Supabase project without dropping its existing data.
+- Switched dependency installation and the web runtime to npm 11.12.1 and Node.js. Removed the
+  retired NestJS/Prisma API, Better Auth, business/venue workspace, old web screens and API types,
+  router simulator, tunnel service, Dokploy stack, and Bun lockfile.
+- Set Omada AP onboarding as the current network target: owners provide Serial Number and Device Key;
+  HashiNet owns the controller workflow. MAC addresses are controller-discovered metadata. Device-key
+  behavior and real EAP110 adoption remain unverified, so registration does not claim configuration.
+- Started a healthy persistent local Omada Software Controller in Kiri, using the pinned
+  community-packaged TP-Link controller image. Initial administration is limited to localhost;
+  EAP110 hardware/firmware compatibility and adoption still need validation.
+- Package, payment, transaction, AP registration, captive-portal and external guest authorization
+  code is implemented locally, and the Supabase migrations are applied. The Omada controller is not
+  configured for remote AP onboarding and EAP110 compatibility has not been verified, so AP adoption,
+  SSID provisioning and paid internet access remain pending. The agent voucher desk and full voucher
+  redemption flow remain to be built.

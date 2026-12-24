@@ -1,6 +1,7 @@
 # ADR-0007: Sign-in with Better Auth, inside HashiFi
 
-Status: accepted, 29 October 2026; roles moved to ADR-0011 on 3 November 2026; passkeys and the
+Status: superseded on 21 December 2026 by
+[ADR-0018](0018-supabase-auth-and-network-providers.md); roles moved to ADR-0011 on 3 November 2026; passkeys and the
 email-plus-authenticator path settled on 4 November 2026. Replaces ADR-0005
 (sign-in from a shared Hashikome identity service), now removed; that choice is listed below.
 

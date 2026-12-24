@@ -1,6 +1,8 @@
 # ADR-0017: A voucher exists only by its sale
 
-Status: accepted, 14 November 2026, by the owner, from the approved prototype
+Status: superseded on 22 December 2026 by [ADR-0024](0024-single-use-voucher-codes.md).
+The owner now requires batch generation and six-digit, single-use voucher redemption without a
+customer mobile number. The following records the historical decision, accepted on 14 November 2026 from the approved prototype
 (`prototypes/hearth-design/prototype`). Replaces printed batches and narrows ADR-0010, 6, and ADR-0013,
 4. Widened the same day: who refunds, how refunds are reported, and the fee on net sales. Point 4
 narrowed on 26 November 2026, by the owner: ways to pay belong to the business, and each venue

@@ -26,13 +26,13 @@ here except this README is ignored by git.
 
 Before the owner approves the whole prototype, review it as the people who will use it:
 
-- **Map the roles and their journeys** from `PRODUCT.md` and the roles ADR (ADR-0011): who does what, and what
+- **Map the roles and their journeys** from `PRODUCT.md` and the roles ADR (ADR-0019): who does what, and what
   each role must never see or do.
 - **Walk every persona** through every screen in their navigation, pressing every action. A dead
   control, a script error, a page without a title, a figure that disagrees with the same figure on
   another screen, or anything outside the persona's scope is a finding.
 - **Follow the journeys that cross roles** end to end: one person's action and the next person's view
-  of it (a sale and its confirmation, an invitation and its acceptance, an invoice and its payment).
+  of it (an owner configuring an AP, or an agent making a sale that appears in the owner's account).
 - **Audit the interface** with design-audit and design-build's inspector across each role's main
   screens, comparing each surface with the screens it is reached from.
 - **Review the logic** with code-review against `PRODUCT.md` and the ADRs: who may do or see what,
@@ -46,9 +46,8 @@ Before the owner approves the whole prototype, review it as the people who will 
   schema, API, screens and live acceptance, through the normal release path, each accepted live
   before the next. Order slices by journey, never by layer, starting with the smallest journey
   someone uses for real.
-- **One slice plan** ([build-in-slices.md](../docs/exec-plans/active/build-in-slices.md)) sets the order and each slice's acceptance; the detailed plans it
-  relies on keep their detail and say the slice plan orders them.
-- **Resumable steps.** Each slice is a list of steps, each ending with `bun run verify` passing and a
+- **One active plan** ([supabase-and-omada.md](../docs/exec-plans/active/supabase-and-omada.md)) sets the current build order and acceptance for the target account and AP journeys.
+- **Resumable steps.** Each slice is a list of steps, each ending with `npm run verify` passing and a
   commit: schema; the API with its tests; the screens; removing what the slice replaced;
   finish-work; merge, push and live acceptance.
 - **Screens are audited as they are built:** design-build for each screen against its prototype, then

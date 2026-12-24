@@ -40,7 +40,7 @@ Describe the sequence of edits and why it is in this order.
 Run commands from the repository root:
 
 ```bash
-bun run verify
+npm run verify
 ```
 
 Expected result: every check passes.

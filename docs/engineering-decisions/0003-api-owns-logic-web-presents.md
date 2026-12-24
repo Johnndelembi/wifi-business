@@ -1,6 +1,7 @@
 # ADR-0003: The API owns business logic and workflows; the web presents
 
-Status: accepted, 28 October 2026.
+Status: superseded on 21 December 2026 by
+[ADR-0018](0018-supabase-auth-and-network-providers.md); retained as historical context.
 
 ## Context
 

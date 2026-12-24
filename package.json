@@ -2,37 +2,31 @@
   "name": "hashinet",
   "private": true,
   "license": "FSL-1.1-ALv2",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "npm@11.12.1",
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "apps/web"
   ],
   "scripts": {
-    "dev": "bun run infra:up && bun run --filter '*' dev",
-    "infra:up": "docker compose up -d --wait",
-    "infra:down": "docker compose down",
-    "api:dev": "bun run --filter @hashinet/api dev",
-    "web:dev": "bun run --filter @hashinet/web dev",
-    "db:migrate": "bun run --filter @hashinet/api db:migrate",
+    "dev": "npm run web:dev",
+    "web:dev": "npm run dev --workspace @hashinet/web",
+    "omada:up": "node scripts/omada-up.mjs",
+    "omada:stop": "docker compose -f infra/omada/compose.yml stop",
     "check": "biome check --write .",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "lint": "biome lint .",
-    "typecheck": "tsc --noEmit -p tooling/tsconfig.json && bun run --filter '*' typecheck",
-    "test": "bun run --filter '*' test && bun test tooling",
-    "build": "bun run --filter '*' build",
-    "check:docs": "bun tooling/check-docs.ts",
+    "typecheck": "npm run typecheck --workspace @hashinet/web",
+    "build": "npm run build --workspace @hashinet/web",
     "check:unused": "knip --no-progress",
-    "verify": "bun run format:check && bun run lint && bun run check:docs && bun run check:unused && bun run typecheck && bun run test && bun run build",
-    "router-sim": "bun tooling/router-sim/main.ts",
-    "db:deploy": "bun run --filter @hashinet/api db:deploy",
-    "db:seed": "bun run --filter @hashinet/api db:seed",
-    "test:integration": "bun run --filter @hashinet/api test:integration"
+    "verify": "npm run format:check && npm run lint && npm run check:unused && npm run typecheck && npm test && npm run build",
+    "test": "node --test apps/web/lib/payments/*.test.ts apps/web/lib/network/*.test.ts apps/web/lib/vouchers/*.test.ts",
+    "test:database": "node scripts/test-database.mjs",
+    "db:deploy": "node scripts/deploy-database.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.3",
-    "@types/bun": "1.4.4",
     "knip": "6.49.0",
+    "next": "16.4.5",
     "typescript": "7.0.2"
   }
 }

@@ -1,6 +1,7 @@
 # ADR-0015: A voucher is limited by the devices online at once, through RADIUS
 
-Status: accepted, 6 November 2026, as proved on two simulated routers. Built 28 November 2026 (slice 7)
+Status: superseded as a network protocol choice on 21 December 2026 by
+[ADR-0018](0018-supabase-auth-and-network-providers.md); originally accepted 6 November 2026 and built 28 November 2026 (slice 7)
 and proved again there with the product's own code (below). Needs a real phone test before launch.
 Amends ADR-0008 (decisions 4, 6, 8, 9 and 10).
 

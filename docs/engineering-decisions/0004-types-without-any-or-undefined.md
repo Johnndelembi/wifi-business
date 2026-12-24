@@ -28,4 +28,4 @@ numbers, and a rewrite that silently dropped `ok` from a provisioning report bec
 `undefined` still appears where a platform or library API returns it (`Map.get`, an array
 search, a RouterOS row's missing field); it is handled at that boundary and does not travel
 further. The only temporary exception is the Biome override for code M3 and M4 replace,
-recorded in [technical debt](../backlog/technical-debt.md).
+recorded in the [backlog](../backlog/README.md).

@@ -1,128 +1,70 @@
 # HashiNet
 
-Time-bound, device-limited WiFi access sold as vouchers through a captive portal, for a home
-and for venues with their own MikroTik routers. A cloud backend configures the routers,
-issues vouchers and tracks sessions. Public repository (FSL-1.1-ALv2). A first build runs at `hashinet.hashikome.com`, proving
-the release path; businesses, venues and their roles are still prototypes. Renamed from HashiFi on
+Time-bound, device-limited WiFi access sold through vouchers. A person owns one account, connects
+access points and may add voucher agents. Public repository (FSL-1.1-ALv2); renamed from HashiFi on
 11 November 2026 ([ADR-0016](docs/engineering-decisions/0016-the-product-is-hashinet.md)).
 
-This repository is the source of truth for the HashiNet product and engineering decisions.
-External documents are references only. Keep this file short: it is a map, not a manual.
+This repository is the product and engineering source of truth. Keep this file short: it is a map.
 
 ## Current state
 
-`apps/api` is NestJS on Bun with Prisma on PostgreSQL 18, and `apps/web` runs on it through
-`lib/api.ts` and `@hashinet/types`, including the captive portal. HashiNet is rebuilt from the
-approved Hearth prototype in slices, each one complete journey accepted live before the next
-([build-in-slices](docs/exec-plans/active/build-in-slices.md), which sets the order; read it before
-changing anything under `apps/`). Selling at the counter is the launch workflow (ADR-0017);
-self-service mobile money and SMS are built and held until their providers' credentials exist. The detail stays in [business-scopes](docs/exec-plans/active/business-scopes.md) (schema,
-access, sign-in, invitations) and [redesign-admin](docs/exec-plans/active/redesign-admin.md) (screens).
+HashiNet is a Next.js app using Supabase Auth and Postgres. Email/password owner sign-up, passkey
+sign-in and owner-managed email/password agent accounts are implemented. Old API, venue-admin,
+router, voucher-sales and captive-portal code has been removed. The approved owner workspace now
+has account-scoped packages, voucher issuance/redemption, transactions, guest/session views, agents,
+portal editing, controller onboarding and firmware jobs. Physical AP-to-guest acceptance and public
+deployment remain pending; see the active plan and local AP acceptance runbook. Schema lives in
+`supabase/migrations/`.
 
 ## Map
 
-- [PRODUCT.md](PRODUCT.md): requirements (the PRD). [ARCHITECTURE.md](ARCHITECTURE.md): system
-  authority. [DESIGN.md](DESIGN.md): visual system and tokens. [PLANS.md](PLANS.md): ExecPlans.
-- [docs/README.md](docs/README.md): design documents, engineering decisions, ExecPlans,
-  runbooks, and the security and reliability policies.
-- [README.md](README.md) is the user and developer guide.
+- [PRODUCT.md](PRODUCT.md): product requirements and build status.
+- [ARCHITECTURE.md](ARCHITECTURE.md): current system authority and boundaries.
+- [DESIGN.md](DESIGN.md): visual system.
+- [PLANS.md](PLANS.md): ExecPlan rules.
+- [docs/README.md](docs/README.md): decisions, plans, security and runbooks.
+- [README.md](README.md): developer setup.
 
 ## Working rhythm
 
-1. **Brief before implementing.** State what is about to change and why, in a sentence or
-   two or in the ExecPlan, before touching files.
-2. For substantial work, read `PLANS.md` and create or update an ExecPlan in
-   `docs/exec-plans/active/`.
-3. **Implement the complete milestone**, not fragments, then run `bun run verify`.
-4. **Record settled decisions** as an ADR in `docs/engineering-decisions/`.
-5. For completed work, update `CHANGELOG.md` before preparing commits.
+1. State the change before editing. For substantial work, read `PLANS.md` and update an active
+   ExecPlan.
+2. Implement a complete journey in the target Next.js/Supabase stack. Do not recreate the removed
+   NestJS/Prisma or business/venue role model.
+3. Run `npm run verify` before a commit. Update the relevant ADR and `CHANGELOG.md` for settled or
+   completed work.
 
-## Commands
+## Commands and toolchain
 
-- `bun install` (generates Prisma Client); `bun run infra:up` starts PostgreSQL 18 on
-  `127.0.0.1:5438`; `bun run db:deploy` and `bun run db:seed` prepare it; `bun run dev`.
-- `bun run verify`: formatting, lint, the docs' links and index (`tooling/check-docs.ts`), unused
-  code (knip, `knip.json`), typecheck, unit tests and builds. It must pass before a
-  commit. `bun run test:integration` runs the database tests against `hashinet_test`.
-- Schema changes: edit `apps/api/prisma/schema.prisma`, then `bun run db:migrate` (creates and
-  applies a migration); never edit an applied migration. See `docs/runbooks/database.md`.
-- `bun run router-sim ...` runs a virtual MikroTik (`docs/runbooks/router-sim.md`).
+- Node.js with npm 11.12.1. `npm ci` installs dependencies; `npm run dev` starts the web app on
+  port 3006 and resumes durable jobs; `npm run verify` formats, lints, checks unused code,
+  typechecks, runs offline contracts and builds. `npm run test:database` tests migrations/RLS and
+  concurrent redemption in a disposable loopback `hashinet_test` database. `npm run db:deploy`
+  applies missing hosted migrations after checking the configured project.
+- Supabase schema changes are new SQL migrations under `supabase/migrations/`. Never edit an
+  applied migration or drop production data without explicit approval.
+- Keep the Supabase secret key, NuruPay key and webhook secret server-only. Keep access-point
+  credentials encrypted at rest. Retain `ENCRYPTION_KEY`; never log plaintext keys or voucher codes.
+- Pin exact dependency versions and commit `package-lock.json`.
 
-## Toolchain
+## Rules
 
-- Bun for package installation, workspaces, scripts, tests and CI (`bun ci`). Commit
-  `bun.lock`; never add npm, Yarn or pnpm lockfiles.
-- Pin exact dependency versions, starting on the newest stable releases that work together.
-- NestJS runs on the Bun runtime. Prefer Bun-native APIs when they meet the contract.
-- Prisma through package scripts backed by `bunx --bun prisma`. The web never imports Prisma
-  Client or generated Prisma types.
-- Before editing Next.js code, read the version-matched guide under
-  `apps/web/node_modules/next/dist/docs/`; framework APIs change between releases.
-- Biome formats and lints code and configuration (`bun run check`); it does not reformat
-  Markdown.
-- Observability: LogTape and Sentry, one wide event per request and per job, PII-minimized
-  (ADR-0002); no `console.log` in application code once M4 lands.
-- Email through Resend. Queues, where needed, are BullMQ on Redis with PostgreSQL
-  authoritative.
-- Sign-in is Better Auth inside HashiNet, with email codes
-  ([ADR-0007](docs/engineering-decisions/0007-sign-in-with-better-auth.md)); passkeys sign in on their own;
-  platform staff, owners and managers follow an email code with an authenticator code (ADR-0011). Its tables hold identity and sessions; `memberships` hold
-  each person's role per scope and their venues. Read authorization only from the session's active
-  membership, through the one policy in `apps/api/src/core/access/`.
-- Conventional Commits: `feat(api): ...`, `fix(web): ...`, `docs: ...`, `chore: ...`.
-
-## Pre-deployment compatibility
-
-HashiNet has no users (owner, 12 November 2026), so compatibility costs more than it earns. Until the
-owner changes this policy, the repository is one unreleased release unit, and what is built now is the
-authoritative code and the base for what follows. Remove dead code as you go: when something is
-replaced, delete the old route, module, model, screen, type, test and doc in the same change, with no
-shim, alias, adapter, deprecated path or feature flag left for it. Do not
-preserve compatibility for superseded routes, shapes, schemas or docs: update every producer
-and consumer together and remove the replaced implementation. Nothing inherited is binding: when
-there is a better way, drop whatever stands in the way, whether a package, a module, a model or
-a business workflow. This does not relax data safety: never rewrite an applied shared migration
-or discard user data without explicit approval.
-
-## Rules that are easy to break
-
-- **The API owns business logic and workflows; the web presents**
-  ([ADR-0003](docs/engineering-decisions/0003-api-owns-logic-web-presents.md)). That includes
-  the captive portal: the API decides, the web renders. Totals, statuses and durations come
-  from the API. Authorization is enforced by the API, never inferred from what the UI shows.
-- **No `any`, no `undefined`, no `!`** ([ADR-0004](docs/engineering-decisions/0004-types-without-any-or-undefined.md)).
-  Absence is `null`; unknown shapes are `unknown` and narrowed. The web reads API responses
-  through `@hashinet/types`.
-- **Nothing reports success before the router confirms it.** A paid voucher or an `active`
-  row is not a device online. Vouchers go `unused → pending_activation → active` only after
-  the router reads the user back; any new path that grants access follows the same rule.
-- **Never assume what a MikroTik supports: probe, then branch.** Board and RouterOS
-  differences belong only in the provisioning dialect
-  (`apps/api/src/network/provisioning/dialect.ts`).
-- **A voucher code is a credential** (it is the hotspot username and password). It goes only to
-  the session that paid, proved by a secret, or to staff; never to a page the router serves. Only the API signs a device in
-  ([ADR-0008](docs/engineering-decisions/0008-captive-portal.md)): the router accepts no login
-  from the network, so never enable an http login method.
-- **Time:** stored in UTC; business days are calculated in `Africa/Dar_es_Salaam`.
-- **Copy:** mobile money is "mobile money" and "mobile number" in what guests and staff read; never name
-  the payment company behind it. An owner choosing where payouts go picks a named network. The device
-  HashiNet runs on is a "MikroTik router", never a bare "MikroTik".
-- **Personal data:** real people's data stays out of the repository, `ref/` and logs.
-  Development uses seeded, invented data only.
-- **Secrets**: Docker secrets (`<NAME>_FILE`) for sensitive values, an env file for the rest
-  (`.env.example` lists each key); the application starts from these alone, in its own scope
-  ([docs/SECURITY.md](docs/SECURITY.md#credentials)).
-- **Service names carry the product:** `<product>-<service>[-<scope>]`, as in `hashinet-api` or
-  `infra-redis-queue`, never a bare `api`; services keep their default ports. Why, and how to create
-  and rename them: [service naming](https://github.com/hashikome/workspace/blob/main/service-naming.md).
-- `ref/` is for disposable, git-ignored references and handoffs
-  ([docs/runbooks/reference-context.md](docs/runbooks/reference-context.md)); never secrets,
-  personal data or the only copy of a decision.
-- **Screens start as prototypes.** Design new screens and flows as plain HTML in `prototypes/`, testing
-  each view in browser DevTools as you go, and implement only what the owner approved
-  ([prototypes/README.md](prototypes/README.md)). Publish artifacts only when explicitly asked.
-- **From prototype to product:** a journey and role review is the approval gate; the build ships in
-  vertical slices on local branches (never pushed, no pull requests), each merged with
-  `git merge --ff-only` and accepted live before the next; screens are audited as they are built,
-  and finish-work runs at each slice's end
-  ([prototypes/README.md](prototypes/README.md#from-the-approved-prototype-to-the-product)).
+- Supabase RLS and server routes enforce authorization. UI visibility is not access control.
+- Account owners sign up with email/password; agents use email/password. Keep passkeys and do not
+  require MFA. One user has one account membership: `owner` or `voucher_agent`.
+- Agents can access only voucher creation and their own voucher inventory.
+- Guests redeem six-digit, single-use vouchers for one device without a mobile number or another
+  payment. Staff generation takes a package and quantity. Reserve redemption atomically; a used
+  code never becomes reusable (ADR-0024). Online mobile-money purchases require a matched,
+  signature-verified successful webhook; polling, redirects and manual paid flags cannot establish
+  payment proof (ADR-0023). Report online only after controller confirmation in both paths.
+- Current AP onboarding targets TP-Link Omada: register sticker Serial Number and optional MAC,
+  then copy the controller-generated account Inform URL into the AP. Discovery is not ownership;
+  authenticate direct adoption with the AP admin login, persist attempts, and confirm the exact
+  account-site/MAC before configuring WiFi. Encrypted AP credentials are server-only and removed
+  after confirmation. A missing controller-reported serial stays owner-provided. No reset, takeover
+  or guessed factory credentials. See ADR-0027. MikroTik remains a later provider journey.
+- Stored times are UTC; business-day calculations use `Africa/Dar_es_Salaam`.
+- Do not put real people's data or secrets in the repository, `ref/` or logs.
+- New screens start as plain HTML prototypes in `prototypes/`; implement approved journeys from
+  those prototypes.

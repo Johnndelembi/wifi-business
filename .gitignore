@@ -21,7 +21,7 @@ data/
 # Operating-system files.
 .DS_Store
 
-# Bun workspace dependencies and generated build output.
+# Workspace dependencies and generated build output.
 node_modules/
 .next/
 dist/
@@ -30,9 +30,6 @@ coverage/
 .cache/
 *.tsbuildinfo
 next-env.d.ts
-
-# Prisma Client is generated from the reviewed backend schema.
-apps/api/src/generated/prisma/
 
 # Runtime and application artifacts. Keep only data/README.md tracked.
 data/**

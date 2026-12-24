@@ -1,6 +1,7 @@
-# ADR-0002: Bun workspaces, NestJS, Prisma and PostgreSQL
+# ADR-0002: NestJS, Prisma, PostgreSQL and the legacy Bun runtime
 
-Status: accepted, 28 October 2026; widened the same day with email delivery and the queue, and on 29 October with observability.
+Status: superseded on 21 December 2026 by [ADR-0020](0020-npm-workspaces.md) and
+[ADR-0018](0018-supabase-auth-and-network-providers.md); retained as historical context.
 
 ## Context
 
@@ -17,8 +18,8 @@ Prisma and PostgreSQL, and the shared platform provides PostgreSQL 18.
 
 ## Decision
 
-- **Bun** manages packages, workspaces, scripts and tests, and runs the API. One committed
-  `bun.lock`; no pnpm or npm.
+- **Bun** runs the legacy API and Bun-specific tools. Package installation and workspaces are now
+  governed by ADR-0020.
 - **`apps/api`**: NestJS on Bun. **`apps/web`**: Next.js.
 - **Prisma** with the shared platform's **PostgreSQL 18**.
 - **Biome** formats and lints (code and configuration; Markdown is not reformatted).

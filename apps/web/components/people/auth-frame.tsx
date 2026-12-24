@@ -1,8 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Mark } from "../ui/icons";
 
-export const SUPPORT_EMAIL = "support@hashikome.com";
+const SUPPORT_EMAIL = "support@hashikome.com";
 
 /** The signed-out frame: one panel on the night, the ember's ring behind it. Simple, as Cloudflare's. */
 export function AuthFrame({ children }: { children: ReactNode }) {
@@ -27,9 +26,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
       </div>
       <footer className="auth-legal">
         <span>© {new Date().getFullYear()} Shikome Technology Limited</span>
-        <nav className="auth-links-row" aria-label="Legal and feedback">
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
+        <nav className="auth-links-row" aria-label="Feedback">
           <a href={`mailto:${SUPPORT_EMAIL}?subject=Feedback%20on%20HashiNet`}>Send feedback</a>
         </nav>
       </footer>

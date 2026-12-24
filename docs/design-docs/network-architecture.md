@@ -1,114 +1,63 @@
-# HashiNet Network Architecture Reference
+# Omada access-point setup
 
-HashiNet is viable, but the access-control logic should not depend on the basic router supplied by an ISP. Routers commonly provided by ISPs such as Vodacom, Tigo/Yas, and Airtel are best treated as internet uplinks. They usually expose basic WiFi and device-management settings, but they should not be assumed to support a custom captive portal, router API, RADIUS accounting, per-session expiry, or reliable per-user firewall control.
+The local controller is configured Omada Software Controller 6.3.0.112. The pilot is
+EAP110-Outdoor EU V3.20, running official firmware 5.1.38 Build 20261203. Trusted HTTPS/API
+access, managed guest profile readback and generated Hotspot Operator login are verified.
+Direct Inform adoption and the pilot's reported serial/account-site and guest policy are confirmed
+as of 24 December 2026. Local guest page/assets and HTTP portal listener are LAN-reachable;
+actual WiFi redirect, guest access and expiry still need acceptance.
 
-## Core Assumption
+## Owner journey and ownership
 
-HashiNet should control a dedicated gateway or hotspot router placed behind the ISP router.
+Owners register the sticker serial and optional MAC, friendly name and guest SSID. HashiNet creates
+or reuses the account site and reads its actual Inform URL from Omada's supported site URL API.
+The owner signs in to the standalone AP, creates its admin login if necessary, saves the displayed
+URL in Controller Settings, and checks the connection in HashiNet. The app searches by exact MAC
+or reported serial; when an AP omits its serial before adoption, it asks for the optional MAC.
 
-```text
-Internet / SIM / Fiber
-        |
-ISP router from Vodacom, Tigo/Yas, Airtel, etc.
-        |
-HashiNet-controlled router or gateway
-        |
-Guest WiFi / access points
-        |
-Customers
-```
+A Pending discovery entry is not ownership. The owner confirms the Inform setting and supplies the
+AP admin login for authenticated direct adoption. Credentials are encrypted, excluded from browser
+reads and removed after confirmation. Persist the attempt before `start-adopt`, then poll
+`adopt-result` and non-Pending account-site inventory without duplicating ambiguous commands.
+Reject serial conflicts and devices managed elsewhere. If the AP omits a serial after authenticated
+adoption, keep it explicitly owner-provided and bind the confirmed MAC/site. See ADR-0027.
 
-The ISP router provides internet access. The HashiNet-controlled router enforces subscriptions, redirects unauthenticated users, tracks sessions, and permits or blocks traffic.
+## Guest WiFi and enforcement
 
-## What Works With Basic ISP Routers
+Each AP has one managed WLAN and guest SSID. Start with a temporary password and disabled broadcast,
+configure/read back the external portal and restricted pre-authentication host, then open the guest
+SSID and confirm AP WLAN assignment. Only the controller establishes connection and portal readiness.
+The currently validated automatic SSID dialect is the EAP110 family on the tested controller.
 
-A basic ISP router can support simple QR-based WiFi sharing if the QR code only contains the WiFi name and password.
+A guest redeems a six-digit single-use voucher or buys a mobile-money package. Voucher reservation
+is atomic and bound to one device plus secret retry proof. Online payment requires persisted matching
+signed-success webhook evidence. Both paths call the account site's Hotspot Operator external-portal
+API with the fixed absolute expiry and optional package limits. Controller confirmation consumes the
+voucher and establishes authorized access. Retry never extends the deadline. Fresh controller
+presence is shown separately; presence alone is not an entitlement.
 
-That approach is limited:
+## Runtime and recovery
 
-- The password can be shared freely.
-- Expiry is not enforceable per customer.
-- Device limits are not reliable.
-- Admins may need to rotate passwords manually.
-- There is little or no integration with payments, subscriptions, or per-router analytics.
+`network_operations` stores onboarding, settings, status, client and firmware jobs with account-wide
+leases and delayed recovery. `npm run dev` calls the protected worker every 15 seconds. A production
+scheduler must do that work after deployment. TLS verification stays enabled; local self-signed
+HTTPS uses an explicitly trusted CA and certificate DNS name. Credentials remain server-only and
+site/operator passwords are encrypted before controller mutations.
 
-This can be useful for a very small demo, but it is not enough for the full HashiNet model.
+One resolver derives the guest portal from the site origin: localhost becomes the machine LAN
+address; Vercel uses the public site/canonical deployment domain. Persist the last controller-confirmed
+URL and reconcile adopted APs when it changes (ADR-0028). The owner console can remain localhost. The AP
+and guest must reach the controller/portal. Copy the complete controller-provided Inform URL; do not manufacture its scheme, site binding or
+parameters. The configured Device Management host must match a device-reachable LAN or public host. Firmware checks use the controller's compatible vendor feed; upgrades
+need explicit version confirmation and are complete only after reconnect/version readback.
 
-## Required Router Capabilities
+Vercel runs Next.js, not the persistent controller/device protocols. Public deployment requires
+persistent controller storage, reachable TCP/UDP device ports, an HTTPS API from Vercel, the public
+portal origin, webhook configuration and a worker scheduler. See
+[ADR-0025](../engineering-decisions/0025-controller-operations-and-entitlements.md) and
+[local AP acceptance](../runbooks/local-ap-acceptance.md).
 
-For a proper implementation, the controlled gateway should support at least some of the following:
-
-- Captive portal or hotspot mode
-- External portal redirect
-- Voucher, user, or token-based access
-- RADIUS authentication and accounting
-- Router API, SSH, or scripting
-- Firewall rules per user, session, or device
-- DHCP/client tracking
-- Guest network isolation
-- Bandwidth limits per user or subscription
-- Session expiry and disconnect support
-
-## Recommended Router Families
-
-MikroTik RouterOS is the strongest first target for the MVP. It has built-in hotspot support, user/session controls, RADIUS integration, firewall rules, queues, scripting, and API access. It is also relatively affordable and common in small ISP and hotspot deployments.
-
-Other viable options:
-
-- OpenWrt-compatible routers: flexible and low-cost, but require more engineering work.
-- UniFi or TP-Link Omada: useful for managed guest WiFi, though external portal and API behavior depends on model and controller support.
-- pfSense or OPNsense gateway with separate access points: powerful, but more suitable for heavier business deployments.
-
-## Bridge Mode And Double NAT
-
-The cleanest setup is for the ISP router to run in bridge mode or IP passthrough mode, allowing the HashiNet-controlled router to become the main gateway.
-
-```text
-ISP modem/bridge -> HashiNet router -> Guest WiFi
-```
-
-Bridge mode is helpful but not mandatory. If the ISP router does not support bridge mode, HashiNet can still work behind it:
-
-```text
-ISP router NAT -> HashiNet router NAT -> Guest WiFi
-```
-
-This double-NAT setup is usually acceptable for customer browsing, messaging, streaming, and normal app use. It can complicate inbound port forwarding, remote administration, VPN hosting, and services hosted inside the premises. To avoid those problems, the HashiNet backend should be cloud-hosted and the router should initiate outbound connections to it.
-
-## Captive Portal Flow
-
-The recommended MVP flow:
-
-1. Customer connects to the guest WiFi.
-2. The router blocks normal internet access for unauthenticated clients.
-3. The router redirects the customer to the HashiNet portal.
-4. HashiNet validates a subscription, voucher, payment, or QR token.
-5. HashiNet authorizes the router session.
-6. The router allows internet access for the permitted duration.
-7. The router enforces expiry, optional speed limits, and device/session limits.
-
-The QR code should normally open the HashiNet portal or encode a subscription/voucher token. It should not only contain the shared WiFi password if the goal is enforceable access control.
-
-## Device Locking Caveat
-
-MAC-address locking can help, but it should not be the only identity mechanism. Modern Android and iOS devices often use randomized MAC addresses per WiFi network. Users can also reset or change their randomized address.
-
-Recommended approach:
-
-- Treat the subscription or voucher token as the primary identity.
-- Use the router session/accounting state to enforce access.
-- Use MAC addresses as a soft device-binding signal.
-- Allow a configurable number of devices per subscription.
-- Provide a way to release or replace a registered device.
-
-## MVP Recommendation
-
-Start with MikroTik as the first supported router target:
-
-- Use MikroTik hotspot/captive portal features.
-- Use HashiNet for subscription, voucher, QR, payment, and admin logic.
-- Use RADIUS or MikroTik API for authorization and accounting.
-- Host the HashiNet backend in the cloud.
-- Let each router call outward to the backend to avoid inbound networking issues.
-
-This keeps the first implementation practical while still leaving room to support OpenWrt, UniFi, Omada, pfSense, or OPNsense later.
+References: [Open API](https://support.omadanetworks.com/en/document/139218/),
+[External Portal API](https://support.omadanetworks.com/nordic/document/132060/),
+[onboarding](https://support.omadanetworks.com/en/document/13223/),
+[device ports](https://support.omadanetworks.com/en/document/13090/).

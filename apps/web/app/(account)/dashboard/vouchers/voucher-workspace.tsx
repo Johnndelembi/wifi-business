@@ -1,0 +1,315 @@
+"use client";
+
+import Link from "next/link";
+import { type FormEvent, useRef, useState } from "react";
+import { Button, Field, Panel, Pill, Table } from "@/components/ui/ui";
+import { formatDateTime, formatDuration, formatTzs } from "@/lib/money";
+import type { Voucher } from "@/lib/vouchers/inventory";
+
+type Package = { id: string; name: string; duration_minutes: number; price_tzs: number };
+function record(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+function vouchers(value: unknown): Voucher[] | null {
+  if (!Array.isArray(value)) return null;
+  const result: Voucher[] = [];
+  for (const item of value) {
+    const v = record(item);
+    if (
+      v === null ||
+      typeof v.id !== "string" ||
+      typeof v.code !== "string" ||
+      !/^[0-9]{6}$/.test(v.code) ||
+      typeof v.batchId !== "string" ||
+      typeof v.packageName !== "string" ||
+      typeof v.durationMinutes !== "number" ||
+      typeof v.priceTzs !== "number" ||
+      (v.status !== "unused" && v.status !== "redeeming" && v.status !== "used") ||
+      typeof v.issuedBy !== "string" ||
+      typeof v.createdAt !== "string" ||
+      (v.usedAt !== null && typeof v.usedAt !== "string") ||
+      (v.deviceSessionId !== null && typeof v.deviceSessionId !== "string")
+    )
+      return null;
+    result.push({
+      id: v.id,
+      code: v.code,
+      batchId: v.batchId,
+      packageName: v.packageName,
+      durationMinutes: v.durationMinutes,
+      priceTzs: v.priceTzs,
+      status: v.status,
+      issuedBy: v.issuedBy,
+      createdAt: v.createdAt,
+      usedAt: v.usedAt,
+      deviceSessionId: v.deviceSessionId,
+    });
+  }
+  return result;
+}
+
+export function VoucherWorkspace({
+  mode,
+  packages,
+  initial,
+  initialError,
+  initialHasMore,
+}: {
+  mode: "create" | "inventory";
+  packages: Package[];
+  initial: Voucher[];
+  initialError: string;
+  initialHasMore: boolean;
+}) {
+  const [items, setItems] = useState(initial),
+    [generated, setGenerated] = useState<Voucher[]>([]);
+  const [packageId, setPackageId] = useState(packages[0]?.id ?? ""),
+    [quantity, setQuantity] = useState("1");
+  const [status, setStatus] = useState(""),
+    [code, setCode] = useState("");
+  const [error, setError] = useState(initialError),
+    [busy, setBusy] = useState(false);
+  const [offset, setOffset] = useState(0),
+    [hasMore, setHasMore] = useState(initialHasMore);
+  const requestId = useRef<string | null>(null);
+  async function generate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    requestId.current ??= crypto.randomUUID();
+    const response = await fetch("/api/account/vouchers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ packageId, quantity: Number(quantity), requestId: requestId.current }),
+    }).catch(() => null);
+    const body = response === null ? null : record(await response.json().catch(() => null));
+    const result = vouchers(body?.vouchers);
+    setBusy(false);
+    if (response === null || !response.ok || result === null) {
+      setError(
+        typeof body?.error === "string"
+          ? body.error
+          : "Could not generate vouchers. Retry the same batch.",
+      );
+      return;
+    }
+    setGenerated(result);
+    requestId.current = null;
+  }
+  async function load(nextOffset: number) {
+    setBusy(true);
+    setError("");
+    const params = new URLSearchParams({ offset: String(nextOffset), status });
+    const response = await (code === ""
+      ? fetch(`/api/account/vouchers?${params}`, { cache: "no-store" })
+      : fetch("/api/account/vouchers/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ offset: nextOffset, status, code }),
+          cache: "no-store",
+        })
+    ).catch(() => null);
+    const body = response === null ? null : record(await response.json().catch(() => null));
+    const result = vouchers(body?.vouchers);
+    setBusy(false);
+    if (response === null || !response.ok || result === null) {
+      setError(typeof body?.error === "string" ? body.error : "Could not load vouchers.");
+      return;
+    }
+    setItems(result);
+    setOffset(nextOffset);
+    setHasMore(body?.hasMore === true);
+  }
+  async function copyCodes() {
+    try {
+      await navigator.clipboard.writeText(generated.map((v) => v.code).join("\n"));
+    } catch {
+      setError("Select the codes to copy, or print this batch.");
+    }
+  }
+  if (mode === "create")
+    return (
+      <div className="owner-grid">
+        <Panel title="Choose a package">
+          <form className="form voucher-create-form" onSubmit={(event) => void generate(event)}>
+            <fieldset className="guest-packages" disabled={busy}>
+              <legend>Voucher package</legend>
+              {packages.map((p) => (
+                <label className="public-package-choice" key={p.id}>
+                  <input
+                    name="packageId"
+                    type="radio"
+                    checked={packageId === p.id}
+                    value={p.id}
+                    onChange={() => {
+                      setPackageId(p.id);
+                      requestId.current = null;
+                    }}
+                    required
+                  />
+                  <span>
+                    <b>{p.name}</b>
+                    <small>{formatDuration(p.duration_minutes)} · One use · One device</small>
+                    <b>{formatTzs(p.price_tzs)}</b>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            {packages.length === 0 ? (
+              <p>Create an active package before generating vouchers.</p>
+            ) : null}
+            <Field
+              id="voucher-quantity"
+              label="Quantity"
+              hint="Generate between 1 and 50 six-digit access codes."
+            >
+              <input
+                className="input"
+                id="voucher-quantity"
+                type="number"
+                min="1"
+                max="50"
+                step="1"
+                value={quantity}
+                onChange={(e) => {
+                  setQuantity(e.target.value);
+                  requestId.current = null;
+                }}
+                required
+              />
+            </Field>
+            {error !== "" ? (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button busy={busy} disabled={packages.length === 0} kind="primary" type="submit">
+              Generate vouchers
+            </Button>
+          </form>
+        </Panel>
+        <Panel title={generated.length ? "Your voucher codes" : "From code to connection"}>
+          {generated.length ? (
+            <>
+              <div className="voucher-print-grid">
+                {generated.map((v) => (
+                  <div className="voucher-print-ticket" key={v.id}>
+                    <strong>{v.code}</strong>
+                    <span>
+                      {v.packageName} · {formatDuration(v.durationMinutes)}
+                    </span>
+                    <small>One use · One device</small>
+                  </div>
+                ))}
+              </div>
+              <div className="form-actions">
+                <Button onClick={() => void copyCodes()}>Copy codes</Button>
+                <Button onClick={() => window.print()}>Print codes</Button>
+                <Link className="link" href="/dashboard/vouchers">
+                  View vouchers
+                </Link>
+              </div>
+            </>
+          ) : (
+            <ol className="voucher-journey">
+              <li>Select a package and quantity.</li>
+              <li>Hand out the six-digit codes.</li>
+              <li>Guests enter a code on your WiFi page.</li>
+              <li>HashiNet connects each device after controller confirmation.</li>
+              <li>A used code cannot be redeemed again.</li>
+            </ol>
+          )}
+        </Panel>
+      </div>
+    );
+  return (
+    <Panel title="Voucher inventory" right={<Button onClick={() => window.print()}>Print</Button>}>
+      <form
+        className="voucher-filters form-actions"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load(0);
+        }}
+      >
+        <input
+          className="input"
+          aria-label="Search six-digit voucher"
+          inputMode="numeric"
+          pattern="[0-9]{6}"
+          maxLength={6}
+          placeholder="Six-digit code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
+        />
+        <select
+          className="input"
+          aria-label="Voucher use status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="">All statuses</option>
+          <option value="unused">Unused</option>
+          <option value="redeeming">Connecting</option>
+          <option value="used">Used</option>
+        </select>
+        <Button busy={busy} type="submit">
+          Apply filters
+        </Button>
+      </form>
+      {error !== "" ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {items.length === 0 ? (
+        <p>
+          No vouchers match. <Link href="/dashboard/vouchers/create">Create vouchers</Link>
+        </p>
+      ) : (
+        <Table
+          label="Voucher inventory"
+          cols={[
+            ["Code"],
+            ["Package"],
+            ["Price", true],
+            ["Issued by"],
+            ["Created"],
+            ["Use status"],
+          ]}
+          rows={items.map((v) => ({
+            key: v.id,
+            cells: [
+              <strong className="voucher-code" key="code">
+                {v.code}
+              </strong>,
+              <span key="package">
+                {v.packageName}
+                <small className="sub block">{formatDuration(v.durationMinutes)}</small>
+              </span>,
+              formatTzs(v.priceTzs),
+              v.issuedBy,
+              formatDateTime(v.createdAt),
+              <Pill
+                key="status"
+                kind={v.status === "used" ? "ok" : v.status === "redeeming" ? "wait" : "neutral"}
+              >
+                {v.status === "redeeming" ? "Connecting" : v.status === "used" ? "Used" : "Unused"}
+              </Pill>,
+            ],
+          }))}
+        />
+      )}
+      <div className="form-actions">
+        <Button disabled={busy || offset === 0} onClick={() => void load(Math.max(0, offset - 50))}>
+          Previous
+        </Button>
+        <Button disabled={busy || !hasMore} onClick={() => void load(offset + 50)}>
+          Next
+        </Button>
+        <span className="note">Used codes stay used after access expires.</span>
+      </div>
+    </Panel>
+  );
+}

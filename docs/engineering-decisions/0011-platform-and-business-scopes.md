@@ -1,6 +1,8 @@
-# ADR-0011: Platform and business scopes, with owners, managers and operators
+# ADR-0011: Legacy platform and business scopes
 
-Status: accepted, 3 November 2026; sign-in protection by role settled on 4 November 2026; the platform's
+Status: superseded for the self-service account experience by ADR-0019 on 18 December 2026; retained
+as historical context. Originally accepted 3 November
+2026; sign-in protection by role settled on 4 November 2026; the platform's
 top role named admin on 11 November 2026; the 2-hour proof widened to adding a factor on 13 November
 2026; operators' handed-only reach and exclusive moves on 13 November 2026; proof by the factor each change
 accepts on 27 November 2026. Replaces the admin and manager roles of ADR-0007, which keeps
@@ -142,11 +144,11 @@ sells vouchers at its counter, and it gives Hashikome's own helpers nothing betw
 - An owner-only action stays owner-only for managers in the same scope.
 - Every invitation, role change and removal is in the audit log with who did it.
 - An invitation is the only way in, and issuing one creates nothing: a business, its first venue and
-  its owner exist only once the invited owner accepts and names them (business-scopes M3, as
+  its owner exist only once the invited owner accepts and names them (the retired business-scopes plan, as
   Pigfarm's ADR-0012).
 
 ## Evidence
 
 Agreed with the owner on 3 November 2026 from the round 3 design review (roles drawn in the Hearth
-direction). Implementation, tests and the schema are in
-[the plan](../exec-plans/active/business-scopes.md).
+direction). The implementation and plan were removed with the legacy business/team architecture;
+the current owner and agent model is defined in ADR-0019 and the active Supabase plan.

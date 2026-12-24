@@ -1,6 +1,7 @@
 # ADR-0014: Service access, archiving, and the venue lifecycle
 
-Status: accepted, 5 November 2026, by the owner. The model follows Pigfarm's organization service
+Status: superseded for the self-service account model by
+[ADR-0019](0019-account-owners-and-voucher-agents.md); originally accepted 5 November 2026, by the owner. The model follows Pigfarm's organization service
 access (`pigfarm/docs/designs/platform-administration.md`), adapted to WiFi. Widened 26 and 27
 November 2026, by the owner: access follows overdue bills by itself, up to read-only and never
 further, and read-only stops the portal's sales too.

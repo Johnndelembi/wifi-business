@@ -1,7 +1,5 @@
 "use client";
 
-import type { RouterCondition } from "@hashinet/types";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -9,8 +7,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -70,49 +66,10 @@ export function Panel({
   );
 }
 
-/** Something that needs the reader, with its action. */
-export function Attention({
-  title,
-  children,
-  action,
-  bad = false,
-}: {
-  title: string;
-  children: ReactNode;
-  action?: ReactNode;
-  bad?: boolean;
-}) {
-  return (
-    <section className={`panel attention${bad ? " bad" : ""}`}>
-      <div>
-        <h2>{title}</h2>
-        <p>{children}</p>
-      </div>
-      {action}
-    </section>
-  );
-}
-
 export type PillKind = "ok" | "wait" | "bad" | "neutral";
 
 export function Pill({ kind = "neutral", children }: { kind?: PillKind; children: ReactNode }) {
   return <span className={`pill ${kind}`}>{children}</span>;
-}
-
-/** Three or two figures across: a label, the figure, and what it means. */
-export function Figs({ items }: { items: [string, ReactNode, ReactNode][] }) {
-  const size = items.length === 3 ? " three" : items.length === 2 ? " pair" : "";
-  return (
-    <section className={`figs${size}`}>
-      {items.map(([label, value, note]) => (
-        <div className="fig" key={label}>
-          <small>{label}</small>
-          <b>{value}</b>
-          <span>{note}</span>
-        </div>
-      ))}
-    </section>
-  );
 }
 
 type ButtonKind = "primary" | "secondary" | "danger";
@@ -140,43 +97,6 @@ export function Button({
     >
       {icon ? <Icon name={icon} size={15} /> : null}
       <span>{children}</span>
-    </button>
-  );
-}
-
-export function ButtonLink({
-  href,
-  kind = "secondary",
-  icon,
-  children,
-}: {
-  href: string;
-  kind?: ButtonKind;
-  icon?: IconName;
-  children: ReactNode;
-}) {
-  return (
-    <Link className={`btn ${kind}`} href={href}>
-      {icon ? <Icon name={icon} size={15} /> : null}
-      <span>{children}</span>
-    </Link>
-  );
-}
-
-/** What people copy (an email, a code, a reference) copies when clicked. It is information, not an action. */
-export function CopyText({ text, label = text }: { text: string; label?: string }) {
-  const toast = useToast();
-  return (
-    <button
-      type="button"
-      className="copy-text"
-      title="Copy"
-      onClick={() => {
-        void navigator.clipboard?.writeText(text).catch(() => undefined);
-        toast(`Copied ${label}`);
-      }}
-    >
-      {label}
     </button>
   );
 }
@@ -304,91 +224,6 @@ function LinkedRow({ row, cells }: { row: Row; cells: (row: ReactNode[]) => Reac
   );
 }
 
-/**
- * A six-digit code, drawn as six boxes but kept in one real input, so a password manager's autofill,
- * a pasted code and the phone's one-time-code suggestion all land whole, however they fill it. The
- * value is the digits typed so far.
- */
-export function OtpBoxes({
-  label,
-  hiddenLabel = false,
-  error,
-  value,
-  onChange,
-}: {
-  label: string;
-  hiddenLabel?: boolean;
-  error?: string;
-  value: string;
-  onChange: (digits: string) => void;
-}) {
-  const id = useId();
-  const [focused, setFocused] = useState(false);
-  const digits = value.replace(/\D/g, "").slice(0, 6);
-  return (
-    <fieldset className="otp-set">
-      <legend className={hiddenLabel ? "sr" : undefined}>
-        <label htmlFor={id}>{label}</label>
-      </legend>
-      <div className="otp-boxes">
-        <input
-          id={id}
-          className="otp-input"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          pattern="[0-9]*"
-          spellCheck={false}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          value={digits}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 6))}
-        />
-        {Array.from({ length: 6 }, (_, i) => (
-          <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: six fixed positions
-            key={i}
-            className={`otp-box${focused && i === Math.min(digits.length, 5) ? " now" : ""}`}
-            aria-hidden="true"
-          >
-            {digits[i] ?? ""}
-          </span>
-        ))}
-      </div>
-      <div className="otp-error" id={`${id}-error`} role="alert">
-        {error}
-      </div>
-    </fieldset>
-  );
-}
-
-export const otpComplete = (value: string) => /^\d{6}$/.test(value);
-
-/** A row of settings: what it is and its state on the left, its action on the right. */
-export function SettingRow({
-  title,
-  sub,
-  action,
-  className,
-}: {
-  title: ReactNode;
-  sub: ReactNode;
-  action?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <li className={className}>
-      <div>
-        <b>{title}</b>
-        <span className="sub">{sub}</span>
-      </div>
-      {action}
-    </li>
-  );
-}
-
 const ToastContext = createContext<(text: string) => void>(() => undefined);
 
 /** A short confirmation at the foot of the screen, read out by screen readers. */
@@ -417,79 +252,3 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 export const useToast = () => useContext(ToastContext);
-
-/** How each page says a router's or a business's condition (the API decides which it is). */
-/**
- * A list's tabs. On a phone the row scrolls sideways instead of wrapping (Material's scrollable tabs,
- * as Soko has them): the chosen tab is brought into view, and `data-left` / `data-right` say which
- * edge has more tabs, for its fade.
- */
-export function Tabs<K extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: readonly K[];
-  value: K;
-  onChange: (k: K) => void;
-}) {
-  const ref = useRef<HTMLFieldSetElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new choice is brought into view again
-  useLayoutEffect(() => {
-    const row = ref.current;
-    if (!row) return;
-    const edges = () => {
-      row.dataset.left = String(row.scrollLeft > 1);
-      row.dataset.right = String(row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
-    };
-    const on = row.querySelector('[aria-pressed="true"]');
-    if (on && row.scrollWidth > row.clientWidth) {
-      const r = on.getBoundingClientRect();
-      const c = row.getBoundingClientRect();
-      if (r.left < c.left || r.right > c.right) row.scrollLeft += r.left - c.left - 24;
-    }
-    edges();
-    row.addEventListener("scroll", edges, { passive: true });
-    const ro = new ResizeObserver(edges);
-    ro.observe(row);
-    return () => {
-      row.removeEventListener("scroll", edges);
-      ro.disconnect();
-    };
-  }, [value]);
-  return (
-    <fieldset ref={ref} className="segs tabs">
-      <legend className="sr-only">{label}</legend>
-      {options.map((t) => (
-        <button
-          key={t}
-          className={`seg${t === value ? " on" : ""}`}
-          type="button"
-          aria-pressed={t === value}
-          onClick={() => onChange(t)}
-        >
-          {t}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
-
-/** What a router that is down is doing, said after its name. */
-export const DOWN: Record<RouterCondition, string> = {
-  "setting-up": "is setting up",
-  serving: "is serving",
-  offline: "is offline",
-  "no-internet": "has no internet",
-  "needs-attention": "needs attention",
-};
-
-export const CONDITION: Record<RouterCondition, [string, PillKind]> = {
-  "setting-up": ["Setting up", "wait"],
-  serving: ["Serving", "ok"],
-  offline: ["Offline", "bad"],
-  "no-internet": ["No internet", "bad"],
-  "needs-attention": ["Needs attention", "bad"],
-};

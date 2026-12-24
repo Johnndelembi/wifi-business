@@ -1,6 +1,7 @@
 # ADR-0009: A business's profile and each venue's brand, with images in R2
 
-Status: accepted, 31 October 2026; widened on 3 November 2026 to a business profile above each
+Status: superseded for the account model on 21 December 2026 by
+[ADR-0019](0019-account-owners-and-voucher-agents.md); originally accepted 31 October 2026 and widened on 3 November 2026 to a business profile above each
 venue's brand (ADR-0011), and on 28 November 2026 to a portal copied down from the platform to the
 business to each venue, with the platform's themes. Reverses the plan's "no uploaded branding" decision of 30 October.
 

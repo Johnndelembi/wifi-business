@@ -1,6 +1,7 @@
 # ADR-0013: Onboarding packages and pricing
 
-Status: accepted, 4 November 2026, by the owner. Figures are starting points, set in the platform's
+Status: superseded for the self-service account model by
+[ADR-0019](0019-account-owners-and-voucher-agents.md); originally accepted 4 November 2026, by the owner. Figures are starting points, set in the platform's
 Settings; the model is the decision. Widened 13 November 2026: the agreed package is itemized, all
 on HashiNet's bill, and platform operators work the setups handed to them. Narrowed 14 November
 2026: ADR-0017 replaces point 4's basis (a voucher exists only by its sale; fees are on each month's

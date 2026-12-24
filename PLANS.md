@@ -32,14 +32,11 @@ workspace holds no copy of this product's plans. Where each kind of document goe
   `docs/engineering-decisions/`;
 - bulky, short-lived context while work is active: git-ignored `ref/`.
 
-## Building from an approved prototype
+## Building complete journeys
 
-A product built from an approved prototype ships in vertical slices, each one complete journey
-accepted live before the next, ordered by one slice plan that the detailed plans defer to
-([build-in-slices.md](docs/exec-plans/active/build-in-slices.md)). Each slice is a list of resumable
-steps, each ending with `bun run verify` and a commit. The ground rules (the review gate, local
-branches, per-screen audits, finish-work per slice, no backward compatibility) are in
-[prototypes/README.md](prototypes/README.md#from-the-approved-prototype-to-the-product).
+Build and accept complete owner, agent or guest journeys against the current Next.js/Supabase
+architecture. The active Supabase plan sets the order and includes the current Omada AP onboarding
+details. Each milestone ends with `npm run verify` and a review of the running journey.
 
 ## Required properties
 
@@ -67,5 +64,5 @@ Interfaces And Dependencies. The template shows each one.
 Use the repository's commands rather than restating them:
 
 ```bash
-bun run verify
+npm run verify
 ```

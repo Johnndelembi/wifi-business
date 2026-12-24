@@ -12,4 +12,5 @@ document it extends.
 
 | Document | Subject |
 | --- | --- |
-| [network-architecture.md](network-architecture.md) | the ISP router as uplink, the HashiNet-controlled gateway, router requirements, double NAT, the captive-portal flow and device locking |
+| [network-architecture.md](network-architecture.md) | EAP110 registration, controller-issued inform URLs, adoption and account boundaries |
+| [owner-workspace-reference.md](owner-workspace-reference.md) | BongoNet navigation review, proposed HashiNet owner journeys and local design prototype |

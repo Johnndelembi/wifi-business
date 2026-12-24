@@ -1,0 +1,46 @@
+name: hashinet-omada
+
+services:
+  hashinet-omada-controller:
+    # Community packaging of TP-Link's controller; keep the selected version explicit.
+    # Start on 6.3 so older AP firmware can be assessed before the stricter 6.4 upgrade.
+    image: mbentley/omada-controller:6.3.0.112
+    container_name: hashinet-omada-controller
+    restart: unless-stopped
+    stop_grace_period: 60s
+    mem_limit: 2g
+    cpus: 2
+    ulimits:
+      nofile:
+        soft: 4096
+        hard: 8192
+    environment:
+      TZ: Africa/Dar_es_Salaam
+      JAVA_MIN_HEAP_SIZE: 128m
+      JAVA_MAX_HEAP_SIZE: 1024m
+      MONGOD_EXTRA_ARGS: --wiredTigerCacheSizeGB 0.25
+    healthcheck:
+      start_period: 10m
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    ports:
+      # HTTPS controller administration stays local to this Mac.
+      - "127.0.0.1:8043:8043/tcp"
+      # Guests must reach Omada's HTTP portal before its external-portal redirect.
+      - "8088:8088/tcp"
+      # Device traffic; the AP must be able to reach the Docker host at these ports.
+      - "29810:29810/udp"
+      - "29811-29817:29811-29817/tcp"
+      - "27001:27001/udp"
+      - "19810:19810/udp"
+      - "8843:8843/tcp"
+    volumes:
+      - hashinet-omada-data:/opt/tplink/EAPController/data
+      - hashinet-omada-logs:/opt/tplink/EAPController/logs
+
+volumes:
+  hashinet-omada-data:
+    name: hashinet-omada-data
+  hashinet-omada-logs:
+    name: hashinet-omada-logs
