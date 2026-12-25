@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type DirectAdoption, directAdoption, OmadaSetupNeeded } from "./direct-adoption.ts";
+import {
+  type DirectAdoption,
+  directAdoption,
+  OmadaSetupNeeded,
+  pendingConfirmedDevice,
+} from "./direct-adoption.ts";
 import { OmadaError, OmadaWaiting } from "./omada-api.ts";
 import { controllerInformHost, stickerMac, stickerSerial } from "./registration.ts";
 
@@ -47,6 +52,83 @@ function fixture(device: Record<string, unknown> | null, code: number | null = 0
 const pending = { mac: address, status: 2, detailStatus: 20 };
 const recent = new Date(now - 30_000).toISOString(),
   old = new Date(now - 180_000).toISOString();
+
+test("reconnect candidates require the retained MAC, serial where reported and exact account site", () => {
+  assert.equal(pendingConfirmedDevice([pending], "fixture-site", serial, address), pending);
+  assert.equal(
+    pendingConfirmedDevice([{ ...pending, sn: null }], "fixture-site", serial, address)?.mac,
+    address,
+  );
+  assert.equal(
+    pendingConfirmedDevice([{ ...pending, status: 1 }], "fixture-site", serial, address),
+    null,
+  );
+  assert.equal(
+    pendingConfirmedDevice(
+      [{ ...pending, mac: "AA:00:00:00:00:02" }],
+      "fixture-site",
+      serial,
+      address,
+    ),
+    null,
+  );
+  assert.equal(
+    pendingConfirmedDevice([{ ...pending, detailStatus: 22 }], "fixture-site", serial, address),
+    null,
+  );
+  assert.throws(
+    () => pendingConfirmedDevice([pending, pending], "fixture-site", serial, address),
+    OmadaError,
+  );
+  assert.throws(
+    () =>
+      pendingConfirmedDevice(
+        [{ ...pending, sn: "DIFFERENTSERIAL" }],
+        "fixture-site",
+        serial,
+        address,
+      ),
+    OmadaError,
+  );
+  assert.throws(
+    () =>
+      pendingConfirmedDevice(
+        [{ ...pending, site: "another-site" }],
+        "fixture-site",
+        serial,
+        address,
+      ),
+    OmadaError,
+  );
+});
+
+test("re-adoption never starts without a fresh persisted command and current AP credentials", async () => {
+  const noLogin = fixture(pending);
+  await assert.rejects(
+    noLogin.run({ requireSiteMatch: true, username: null, password: null }),
+    OmadaSetupNeeded,
+  );
+  assert.deepEqual(noLogin.calls, ["inventory"]);
+  const staleSuccess = fixture({ ...pending, status: 1 });
+  await assert.rejects(staleSuccess.run({ requireSiteMatch: true, startedAt: null }), OmadaError);
+  assert.deepEqual(staleSuccess.calls, ["inventory"]);
+  const fresh = fixture(pending);
+  await assert.rejects(fresh.run({ requireSiteMatch: true, startedAt: null }), OmadaWaiting);
+  assert.deepEqual(fresh.calls, ["inventory", "persist", "adopt"]);
+});
+
+test("re-adoption refuses a site change and an old success while the device remains Pending or offline", async () => {
+  const wrongSite = fixture({ ...pending, site: "another-site" });
+  await assert.rejects(wrongSite.run({ requireSiteMatch: true }), OmadaError);
+  assert.deepEqual(wrongSite.calls, ["inventory"]);
+  for (const status of [2, 0]) {
+    const f = fixture({ ...pending, status });
+    await assert.rejects(f.run({ requireSiteMatch: true, startedAt: recent }), OmadaWaiting);
+    assert.deepEqual(f.calls, ["inventory", "result"]);
+  }
+  const connected = fixture({ ...pending, status: 1, site: "fixture-site", sn: serial });
+  assert.equal((await connected.run({ requireSiteMatch: true, startedAt: recent })).mac, address);
+});
 
 test("sticker identifiers normalize without accepting multicast, zero or malformed MACs", () => {
   for (const value of ["aa-00-00-00-00-01", "AA0000000001", address])

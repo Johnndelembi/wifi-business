@@ -1,0 +1,42 @@
+name: hashinet-omada-public
+
+services:
+  controller:
+    # Set OMADA_IMAGE to the inspected source digest when migrating an instance.
+    image: ${OMADA_IMAGE:-mbentley/omada-controller:6.3.0.112}
+    platform: linux/amd64
+    container_name: hashinet-omada-controller
+    restart: unless-stopped
+    stop_grace_period: 120s
+    mem_limit: ${OMADA_MEMORY_LIMIT:-1700m}
+    memswap_limit: ${OMADA_SWAP_LIMIT:-3g}
+    cpus: 2
+    ulimits:
+      nofile:
+        soft: 4096
+        hard: 8192
+    environment:
+      TZ: Africa/Dar_es_Salaam
+      JAVA_MIN_HEAP_SIZE: 128m
+      JAVA_MAX_HEAP_SIZE: ${OMADA_JAVA_HEAP:-768m}
+      MONGOD_EXTRA_ARGS: --wiredTigerCacheSizeGB 0.25
+    healthcheck:
+      start_period: 10m
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    ports:
+      # Host Nginx terminates public IP TLS; controller web listeners stay private.
+      - "127.0.0.1:18043:8043/tcp"
+      - "127.0.0.1:18088:8088/tcp"
+      - "127.0.0.1:18843:8843/tcp"
+      - "29810:29810/udp"
+      - "29811-29817:29811-29817/tcp"
+    volumes:
+      - /var/lib/hashinet/omada/data:/opt/tplink/EAPController/data
+      - /var/lib/hashinet/omada/logs:/opt/tplink/EAPController/logs
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"

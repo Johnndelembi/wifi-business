@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- Prepared the nested Next.js app for Vercel with Node.js 26, production environment guidance,
+  preview guards for Omada/live payments and a VPS scheduler for frequent durable jobs without
+  Vercel cron. Bind scheduler proofs to the canonical HTTPS origin before sending credentials.
+- Fixed revocation after an SSID rename: retain strict SSID checks for new access, but locate
+  historical sessions by account/site/AP identity and verify live cutoff against the old or current
+  WiFi name. Added an additive migration and database/controller regression coverage.
+
+- Recovered an already-verified Omada AP that returned Pending after migration: show a reconnect
+  form, require explicit owner confirmation/current AP login, record a fresh encrypted attempt and
+  verify its controller result while preserving account/site/MAC and access history. Guard against
+  overlapping network/guest leases. Applied both additive migrations after 83 offline tests and 16
+  disposable migration/database contracts passed. Confirmed the pilot AP connected on the public
+  controller and its local guest portal was configured; temporary AP credentials were cleared.
+- Added owner-confirmed Remove access point with per-device errors and protection against stale
+  polling or overlapping registration. Preserve session, binding, payment and voucher history;
+  exclude removed APs from active lists/counts, block new activation/configuration and request
+  durable guest cutoff. Keep ownership for same-account re-registration and retain read-only
+  observations for unfinished cutoff. No hardware reset or controller Forget operation is issued.
+  Applied the additive removal migration after all 14 migration/RLS/history contracts and a
+  separate-connection removal-versus-worker race passed in the disposable database.
+- Corrected cutoff verification that accepted an inactive historical client while its AP was
+  disconnected. Require connected-AP/live-client proof, retain older controller receipts separately,
+  audit later authorized observations and allow pending-cutoff retries. Applied the additive
+  confirmation migration after all 13 migrations/database contracts, 80 offline tests and the
+  production build passed. The reported physical expiry failure remains open pending AP reconnection.
 - Fixed package expiry sending an epoch timestamp where Omada expects a remaining duration.
   Recompute after login and preserve the original deadline on retries. Added durable expiry and
   owner-requested Unauthenticate work, device leases, newer-entitlement protection and controller

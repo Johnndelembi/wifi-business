@@ -97,6 +97,8 @@ type PaymentRow = {
 type AccessPointRow = {
   id: string;
   account_id: string;
+  removed_at: string | null;
+  removed_by: string | null;
   serial_number: string;
   model: string;
   name: string;
@@ -109,6 +111,7 @@ type AccessPointRow = {
   adoption_password_ciphertext: string | null;
   adoption_started_at: string | null;
   adoption_confirmed_at: string | null;
+  readoption_requested_at: string | null;
   serial_verified_at: string | null;
   setup_state:
     | "awaiting_inform"
@@ -501,6 +504,7 @@ export type Database = {
       };
     };
     Functions: {
+      remove_access_point: { Args: { target_access_point_id: string }; Returns: boolean };
       save_device_binding: {
         Args: {
           target_access_point_id: string;
@@ -559,6 +563,30 @@ export type Database = {
           target_username_ciphertext: string | null;
           target_password_ciphertext: string | null;
           target_inform_confirmed: boolean;
+        };
+        Returns: boolean;
+      };
+      prepare_access_point_readoption: {
+        Args: {
+          target_access_point_id: string;
+          target_account_id: string;
+          target_user_id: string;
+          target_controller_site_id: string;
+          target_controller_mac: string;
+          target_username_ciphertext: string;
+          target_password_ciphertext: string;
+          target_inform_confirmed: boolean;
+        };
+        Returns: boolean;
+      };
+      advance_access_point_readoption: {
+        Args: {
+          target_access_point_id: string;
+          target_account_id: string;
+          target_requested_at: string;
+          target_operation_id: string;
+          target_lease_id: string;
+          target_step: "started" | "confirmed";
         };
         Returns: boolean;
       };

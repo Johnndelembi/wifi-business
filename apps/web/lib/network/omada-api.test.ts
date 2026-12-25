@@ -144,6 +144,36 @@ test("inactive, missing or differently associated clients never prove cutoff", a
     );
   }
 });
+test("cutoff after an SSID rename requires the same AP and an old or current SSID", async () => {
+  for (const [ssid, apMac, valid, expected] of [
+    ["Old Guest", "AA:00:00:00:00:01", false, true],
+    ["New Guest", "AA:00:00:00:00:01", false, true],
+    ["Other WiFi", "AA:00:00:00:00:01", false, false],
+    ["New Guest", "AA:00:00:00:00:02", false, false],
+    ["New Guest", "AA:00:00:00:00:01", true, false],
+  ] as const) {
+    const api = new OmadaApi(config, async (url) => {
+      const path = new URL(url).pathname;
+      return Response.json({
+        errorCode: 0,
+        result: path.includes("/authorize/token")
+          ? { accessToken: "fixture-token" }
+          : path.endsWith("/authed-records")
+            ? { data: [{ mac: "10:00:00:00:00:01", valid }] }
+            : {
+                data: [{ mac: "10:00:00:00:00:01", apMac, ssid, active: true, authStatus: 1 }],
+              },
+      });
+    });
+    assert.equal(
+      await api.guestAccessRevoked("fixture-site", "10:00:00:00:00:01", "AA:00:00:00:00:01", [
+        "Old Guest",
+        "New Guest",
+      ]),
+      expected,
+    );
+  }
+});
 function fixture(denyPortal = false) {
   const calls: { path: string; method: string; body: Row }[] = [];
   let group = false,

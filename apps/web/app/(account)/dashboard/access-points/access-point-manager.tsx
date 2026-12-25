@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Button, Field, Panel, Pill } from "@/components/ui/ui";
 import type { ManagedAccessPoint } from "@/lib/network/access-point-fields";
 import { ConnectionSetup } from "./connection-setup";
@@ -21,6 +21,7 @@ function ap(value: unknown): value is ManagedAccessPoint {
     "inform_confirmed_at",
     "adoption_started_at",
     "adoption_confirmed_at",
+    "readoption_requested_at",
     "serial_verified_at",
     "hardware_version",
     "firmware_version",
@@ -108,6 +109,98 @@ function DeviceEdit({ item, changed }: { item: ManagedAccessPoint; changed: () =
     </details>
   );
 }
+function RemoveAccessPoint({
+  item,
+  disabled,
+  begin,
+  settled,
+  removed,
+}: {
+  item: ManagedAccessPoint;
+  disabled: boolean;
+  begin: () => boolean;
+  settled: () => void;
+  removed: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const controls = useRef<HTMLDivElement>(null),
+    wasConfirming = useRef(false);
+  useEffect(() => {
+    if (confirming || wasConfirming.current)
+      controls.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
+  async function remove() {
+    if (!begin()) return;
+    setBusy(true);
+    setError("");
+    const response = await fetch(`/api/account/access-points/${item.id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirmed: true }),
+    }).catch(() => null);
+    const body = response === null ? null : record(await response.json().catch(() => null));
+    settled();
+    if (!response?.ok || body?.removed !== true) {
+      setBusy(false);
+      setError(
+        typeof body?.error === "string"
+          ? body.error
+          : "Could not remove this access point. Check your connection and retry.",
+      );
+      return;
+    }
+    removed();
+  }
+  return (
+    <div ref={controls}>
+      {confirming ? (
+        <section aria-labelledby={`remove-title-${item.id}`}>
+          <p id={`remove-title-${item.id}`}>
+            <strong>Remove {item.name}?</strong>
+          </p>
+          <p className="note">
+            It will leave your active access point list and stop accepting new activations. HashiNet
+            will request an access cutoff for existing guests.
+          </p>
+          <p className="note">
+            Your transaction and voucher history will stay. The access point will not be
+            factory-reset.
+          </p>
+          <div className="form-actions">
+            <Button disabled={busy} onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button kind="danger" busy={busy} disabled={disabled} onClick={() => void remove()}>
+              {busy ? "Removing…" : "Remove access point"}
+            </Button>
+          </div>
+          {error !== "" ? (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </section>
+      ) : (
+        <div className="form-actions">
+          <Button
+            kind="danger"
+            disabled={disabled}
+            aria-label={`Remove access point ${item.name}`}
+            onClick={() => {
+              setError("");
+              setConfirming(true);
+            }}
+          >
+            Remove access point
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
 export function AccessPointManager({
   initialAccessPoints,
   listError,
@@ -125,17 +218,38 @@ export function AccessPointManager({
     [error, setError] = useState(listError ? "Could not load saved access points." : ""),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
-  const [operations, setOperations] = useState<Record<string, unknown>[]>([]);
+  const [operations, setOperations] = useState<Record<string, unknown>[]>([]),
+    [removalMessage, setRemovalMessage] = useState(""),
+    [mutationBusy, setMutationBusy] = useState(false);
+  const removedIds = useRef(new Set<string>()),
+    listRevision = useRef(0),
+    mutating = useRef(false);
   const router = useRouter();
+  function beginMutation() {
+    if (mutating.current) return false;
+    mutating.current = true;
+    setMutationBusy(true);
+    return true;
+  }
+  function endMutation() {
+    mutating.current = false;
+    setMutationBusy(false);
+  }
   useEffect(() => {
-    let active = true;
+    let active = true,
+      refreshing = false;
     async function refresh() {
+      if (refreshing) return;
+      refreshing = true;
+      const revision = listRevision.current;
       const response = await fetch("/api/account/access-points", { cache: "no-store" }).catch(
         () => null,
       );
       const body = response === null ? null : record(await response.json().catch(() => null));
-      if (!active || !response?.ok) return;
-      if (Array.isArray(body?.accessPoints)) setItems(body.accessPoints.filter(ap));
+      refreshing = false;
+      if (!active || !response?.ok || revision !== listRevision.current) return;
+      if (Array.isArray(body?.accessPoints))
+        setItems(body.accessPoints.filter(ap).filter((item) => !removedIds.current.has(item.id)));
       if (Array.isArray(body?.operations))
         setOperations(
           body.operations.flatMap((v) => {
@@ -152,6 +266,7 @@ export function AccessPointManager({
   }, []);
   async function register(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!beginMutation()) return;
     setBusy(true);
     setError("");
     const response = await fetch("/api/account/access-points", {
@@ -160,6 +275,7 @@ export function AccessPointManager({
       body: JSON.stringify({ name, ssidName, serialNumber, macAddress }),
     }).catch(() => null);
     const body = response === null ? null : record(await response.json().catch(() => null));
+    endMutation();
     setBusy(false);
     setMac("");
     if (!response?.ok) {
@@ -171,7 +287,11 @@ export function AccessPointManager({
       return;
     }
     const saved = body?.accessPoint;
-    if (ap(saved)) setItems((previous) => [saved, ...previous.filter((p) => p.id !== saved.id)]);
+    if (ap(saved)) {
+      listRevision.current += 1;
+      removedIds.current.delete(saved.id);
+      setItems((previous) => [saved, ...previous.filter((p) => p.id !== saved.id)]);
+    }
     setSerial("");
     setMessage(
       "Registration saved. Copy its Controller Inform URL into the AP, save, then check the connection below.",
@@ -247,7 +367,7 @@ export function AccessPointManager({
               before connecting the AP.
             </p>
           ) : null}
-          <Button busy={busy} kind="primary" type="submit">
+          <Button busy={busy} disabled={mutationBusy} kind="primary" type="submit">
             Add access point
           </Button>
           {error !== "" ? (
@@ -259,6 +379,7 @@ export function AccessPointManager({
         </form>
       </Panel>
       <Panel title="Your access points">
+        {removalMessage !== "" ? <p role="status">{removalMessage}</p> : null}
         {items.length === 0 ? (
           <p>No access points registered yet.</p>
         ) : (
@@ -306,7 +427,10 @@ export function AccessPointManager({
                 {item.provisioning_error !== null ? (
                   <p className="form-error">{item.provisioning_error}</p>
                 ) : null}
-                {item.adoption_confirmed_at === null ? (
+                {item.adoption_confirmed_at === null ||
+                item.readoption_requested_at !== null ||
+                item.setup_state === "needs_credentials" ||
+                item.setup_state === "awaiting_inform" ? (
                   <ConnectionSetup item={item} changed={() => router.refresh()} />
                 ) : null}
                 <div className="form-actions">
@@ -318,6 +442,18 @@ export function AccessPointManager({
                   </Link>
                 </div>
                 <DeviceEdit item={item} changed={() => router.refresh()} />
+                <RemoveAccessPoint
+                  item={item}
+                  disabled={mutationBusy}
+                  begin={beginMutation}
+                  settled={endMutation}
+                  removed={() => {
+                    listRevision.current += 1;
+                    removedIds.current.add(item.id);
+                    setItems((previous) => previous.filter((value) => value.id !== item.id));
+                    setRemovalMessage(`${item.name} removed from your active access points.`);
+                  }}
+                />
               </section>
             );
           })

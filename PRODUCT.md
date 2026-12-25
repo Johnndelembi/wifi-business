@@ -52,6 +52,9 @@ MFA is not required. See [ADR-0019](docs/engineering-decisions/0019-account-owne
 12. Owners save a device's MAC/IP, package and AP in Device binding, then deliberately authorize
     its package without payment. Saving grants nothing; live device verification and controller
     confirmation are required. Agents cannot bind devices. Manual bindings do not count as sales.
+13. Owners can remove an AP after confirming the action. Removed APs leave active lists and stop
+    accepting activations. Existing guest cutoffs are requested and tracked, while voucher,
+    transaction, session and binding history stays available. Removal does not factory-reset an AP.
 
 ## Current build status
 
@@ -68,8 +71,9 @@ already runs official firmware 5.1.38 Build 20261203. Its direct adoption, seria
 guest SSID/portal policy were confirmed on 24 December 2026. Portal links now follow the site base:
 localhost uses the machine LAN address; Vercel uses the public site domain. LAN guest page/assets,
 controller host and portal allowlist readback pass. The owner confirmed a real voucher test.
-Fixed the External Portal duration bug and verified controller cutoff for the existing expired
-session. Real-phone cutoff confirmation is pending at the owner's request. Payment access and
+Fixed the External Portal duration bug. The owner subsequently reported continued access after
+expiry while the AP was disconnected; invalid historical controller records cannot prove cutoff.
+Live cutoff verification and AP reconnection remain open. Payment access and
 new owner binding/manual-action acceptance remain hardware checks. Production
 deployment remains pending. Follow the [acceptance runbook](docs/runbooks/local-ap-acceptance.md).
 

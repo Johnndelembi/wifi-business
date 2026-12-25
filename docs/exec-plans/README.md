@@ -24,5 +24,6 @@ A plan must make sense with `ref/` empty while it runs.
 
 | Plan | Status |
 | --- | --- |
+| [active/public-omada-controller.md](active/public-omada-controller.md) | Deploy/migrate the shared controller to the supplied VPS with IP-based trusted HTTPS |
 | [active/owner-workspace-and-payments.md](active/owner-workspace-and-payments.md) | Owner packages, payment transactions, AP registration, portal editor and webhook-gated access |
 | [active/supabase-and-omada.md](active/supabase-and-omada.md) | Supabase identity/account flow is in place; Omada AP onboarding, vouchers, payments and dashboards remain |

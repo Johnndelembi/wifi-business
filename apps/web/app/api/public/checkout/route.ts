@@ -96,6 +96,7 @@ export async function POST(request: Request) {
   const { data: accessPoint } = await admin
     .from("access_points")
     .select("id")
+    .is("removed_at", null)
     .eq("account_id", account.id)
     .eq("controller_site_id", portalContext.siteId)
     .eq("controller_mac", portalContext.apMac)

@@ -21,6 +21,7 @@ export default async function BindingsPage() {
     owner.supabase
       .from("access_points")
       .select("id,name,ssid_name")
+      .is("removed_at", null)
       .eq("account_id", owner.accountId)
       .eq("status", "connected")
       .not("adoption_confirmed_at", "is", null)

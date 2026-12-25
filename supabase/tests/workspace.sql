@@ -78,8 +78,10 @@ reset role;
 
 -- Payment status is insufficient without the persisted successful webhook.
 select set_config('request.jwt.claim.role','service_role',false);
-insert into public.guest_device_sessions(id,account_id,token_hash)
- values('30000000-0000-4000-8000-000000000001',current_setting('test.account_id')::uuid,decode(repeat('9',64),'hex'));
+insert into public.guest_device_sessions(id,account_id,token_hash,device_reference,access_point_reference,
+ omada_client_ip,omada_ssid_name,omada_radio_id,omada_site_id,omada_timestamp_ms)
+ values('30000000-0000-4000-8000-000000000001',current_setting('test.account_id')::uuid,decode(repeat('9',64),'hex'),
+ '10:00:00:00:00:19','AA:00:00:00:00:01','192.0.2.19','Fixture Guest',0,'fixture-site',1);
 insert into public.payments(id,account_id,package_id,package_name_snapshot,duration_minutes_snapshot,amount_tzs,
  customer_phone,reference,provider_mode,status,device_session_id)
  values('40000000-0000-4000-8000-000000000001',current_setting('test.account_id')::uuid,current_setting('test.package_id')::uuid,

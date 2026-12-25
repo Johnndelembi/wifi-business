@@ -12,6 +12,7 @@ export default async function OverviewPage() {
     owner.supabase
       .from("access_points")
       .select("id,name,model,status,ssid_name")
+      .is("removed_at", null)
       .eq("account_id", owner.accountId)
       .order("created_at", { ascending: false })
       .limit(5),

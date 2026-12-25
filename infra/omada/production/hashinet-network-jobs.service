@@ -1,0 +1,16 @@
+[Unit]
+Description=Resume HashiNet controller and guest jobs
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/hashinet/network-jobs.env
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/hashinet/network-jobs.env
+ExecStart=/usr/bin/python3 /opt/hashinet/omada/run-network-jobs.py
+TimeoutStartSec=270
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+UMask=0077

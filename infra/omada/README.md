@@ -3,6 +3,8 @@
 This runs TP-Link's Omada Software Controller in Kiri/Docker. It is a new dependency for Omada AP
 adoption, separate from the Next.js application and its Supabase account database.
 
+For a public VPS with an IP-address certificate, see the [production profile](production/README.md).
+
 The image is packaged by the community maintainer
 [mbentley](https://github.com/mbentley/docker-omada-controller), not published by TP-Link.
 Version `6.3.0.112` is pinned for initial compatibility assessment: the maintainer documents firmware
@@ -10,6 +12,10 @@ requirements that can prevent older devices from upgrading to 6.4. This is not a
 pilot hardware beyond the verified EAP110-Outdoor EU V3.20/5.1.38 combination is supported.
 
 ## Start and configure
+
+For a local controller, set `OMADA_CONTROLLER_ORIGIN=https://127.0.0.1:8043` in
+`apps/web/.env.local`. The start command refuses to start a local copy when HashiNet is configured
+for a remote controller, preventing an accidental competing instance after migration.
 
 ```bash
 npm run omada:up

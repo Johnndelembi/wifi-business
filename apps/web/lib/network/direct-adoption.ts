@@ -19,6 +19,7 @@ export type DirectAdoption = {
   username: string | null;
   password: string | null;
   retryFailed: boolean;
+  requireSiteMatch?: boolean;
 };
 
 export function checkDeviceSerial(device: Device, serialNumber: string) {
@@ -29,6 +30,29 @@ export function checkDeviceSerial(device: Device, serialNumber: string) {
       "The controller reported a different serial number for this MAC address. Check the sticker details.",
     );
   return serial !== "";
+}
+
+/** A retained ownership mapping can identify a reconnect candidate, never authenticate it. */
+export function pendingConfirmedDevice(
+  devices: Device[],
+  siteId: string,
+  serialNumber: string,
+  confirmedMac: string,
+): Device | null {
+  const address = stickerMac(confirmedMac);
+  if (address === null) throw new OmadaError(null, "The confirmed AP address is invalid.");
+  const matches = devices.filter((device) => stickerMac(device.mac) === address);
+  if (matches.length > 1) throw new OmadaError(null, "Controller device mapping is ambiguous.");
+  const device = matches[0];
+  if (device === undefined) return null;
+  checkDeviceSerial(device, serialNumber);
+  if (
+    (typeof device.site === "string" && device.site !== siteId) ||
+    device.detailStatus === 26 ||
+    device.detailStatus === 27
+  )
+    throw new OmadaError(null, "The AP is no longer assigned to this account's controller site.");
+  return device.status === 2 && device.detailStatus === 20 ? device : null;
 }
 
 function failed(code: number | null): OmadaError {
@@ -76,7 +100,9 @@ export async function directAdoption(
   if (
     device.detailStatus === 26 ||
     device.detailStatus === 27 ||
-    (typeof device.site === "string" && device.site !== siteId && device.status !== 2)
+    (typeof device.site === "string" &&
+      device.site !== siteId &&
+      (state.requireSiteMatch === true || device.status !== 2))
   )
     throw new OmadaError(
       null,
@@ -114,7 +140,13 @@ export async function directAdoption(
     return start();
   }
   const code = await api.adoptionResult(siteId, address);
-  if (code === 0 && device.status !== 2 && !adopting) return device;
+  if (
+    code === 0 &&
+    device.status !== 2 &&
+    !adopting &&
+    (state.requireSiteMatch !== true || device.status === 1)
+  )
+    return device;
   const elapsed = now - new Date(state.startedAt).getTime();
   if (!Number.isFinite(elapsed))
     throw new OmadaError(null, "The stored adoption attempt is invalid. Contact support.");

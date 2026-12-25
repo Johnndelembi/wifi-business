@@ -17,6 +17,15 @@ A deadline-derived Expired label alone does not prove traffic stopped. Surface p
 retry through the protected worker. A current authentication-free/non-portal client is not proof
 of cutoff. Preserve consumed vouchers, payment proof and original access deadlines.
 
+An offline AP or an inactive historical client cannot prove cutoff either. Require the exact
+account AP to be connected and the current site client list to show the matching AP/SSID client
+pending authentication, with no valid authorization record. Store that result separately in
+`controller_cutoff_confirmed_at`, preserving historical `controller_revoked_at` receipts. Treat
+older receipts as unverified until the live check passes. A later authorized observation after
+expiry or owner revocation reopens work unless a newer valid entitlement protects that device.
+Keep pending cutoff visible and allow the owner to retry. Physical internet acceptance remains
+separate from all controller observations.
+
 Serialize grant and revoke work with a server-only account/site/device lease. Expiry work cannot
 disconnect a newer valid entitlement for the same device. A protected older expiry is deferred so
 it does not starve other devices. Owner-requested Unauthenticate records intent before contacting

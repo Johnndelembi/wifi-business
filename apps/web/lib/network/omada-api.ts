@@ -487,7 +487,12 @@ export class OmadaApi {
     throw new OmadaError(null, "Controller authorization pagination exceeded its limit.");
   }
 
-  async guestAccessRevoked(siteId: string, clientMac: string, apMac: string, ssidName: string) {
+  async guestAccessRevoked(
+    siteId: string,
+    clientMac: string,
+    apMac: string,
+    ssidName: string | readonly string[],
+  ) {
     const normalized = clientMac.replaceAll("-", ":").toUpperCase();
     const records = await this.guestAuthorizations(siteId);
     if (
@@ -510,7 +515,8 @@ export class OmadaApi {
       typeof client.apMac === "string" &&
       client.apMac.replaceAll("-", ":").toUpperCase() ===
         apMac.replaceAll("-", ":").toUpperCase() &&
-      client.ssid === ssidName
+      typeof client.ssid === "string" &&
+      (typeof ssidName === "string" ? client.ssid === ssidName : ssidName.includes(client.ssid))
     );
   }
 }

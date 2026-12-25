@@ -92,6 +92,9 @@ export class NuruPayClient {
     if (!apiKey.startsWith("np_test_sk_") && !apiKey.startsWith("np_live_sk_")) {
       throw new Error("NuruPay API key mode is invalid.");
     }
+    if (process.env.VERCEL_ENV === "preview" && !apiKey.startsWith("np_test_sk_")) {
+      throw new Error("Only NuruPay test credentials are allowed in preview deployments.");
+    }
     this.apiKey = apiKey;
     this.webhookSecret = webhookSecret;
   }

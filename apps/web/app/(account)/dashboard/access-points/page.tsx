@@ -13,6 +13,7 @@ export default async function AccessPointsPage() {
   const { data, error } = await owner.supabase
     .from("access_points")
     .select(ACCESS_POINT_FIELDS)
+    .is("removed_at", null)
     .eq("account_id", owner.accountId)
     .order("created_at", { ascending: false });
 

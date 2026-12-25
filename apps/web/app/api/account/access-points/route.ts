@@ -14,6 +14,7 @@ export async function GET() {
     owner.supabase
       .from("access_points")
       .select(ACCESS_POINT_FIELDS)
+      .is("removed_at", null)
       .eq("account_id", owner.accountId)
       .order("created_at", { ascending: false }),
     owner.supabase
@@ -106,6 +107,7 @@ export async function POST(request: Request) {
     const saved = await admin
       .from("access_points")
       .select(ACCESS_POINT_FIELDS)
+      .is("removed_at", null)
       .eq("id", accessPointId)
       .eq("account_id", owner.accountId)
       .single();

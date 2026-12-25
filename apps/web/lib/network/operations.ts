@@ -7,6 +7,7 @@ import {
   directAdoption,
   OmadaAdopting,
   OmadaSetupNeeded,
+  pendingConfirmedDevice,
 } from "./direct-adoption";
 import { OmadaApi, OmadaError, OmadaWaiting } from "./omada-api";
 import { controllerDeviceHost, guestPortalUrl } from "./portal-address.mjs";
@@ -118,15 +119,43 @@ export async function runNetworkOperation(operationId: string) {
       .single();
     if (ap === null || account === null || account.status !== "active")
       throw new OmadaError(null, "The access point account is not active.");
-    const siteId = await controllerSite(accountId, api);
+    if (ap.removed_at !== null && kind !== "refresh_clients")
+      throw new OmadaError(null, "This access point was removed from the account.");
+    // Observations retain historical mappings for cutoff without reprovisioning a removed AP.
+    const siteId =
+      kind === "refresh_clients" ? ap.controller_site_id : await controllerSite(accountId, api);
+    if (siteId === null)
+      throw new OmadaError(null, "This access point has no verified controller site.");
+    if (ap.controller_mac !== null && ap.controller_site_id !== siteId)
+      throw new OmadaError(null, "The AP's confirmed account site does not match the controller.");
+    const readopting = ap.readoption_requested_at !== null;
+    if (readopting && kind !== "onboard")
+      throw new OmadaAdopting(
+        "The owner-confirmed AP reconnect must complete before other network operations.",
+      );
+    const advanceReadoption = async (step: "started" | "confirmed") => {
+      if (ap.readoption_requested_at === null) return;
+      const { data, error } = await admin.rpc("advance_access_point_readoption", {
+        target_access_point_id: apId,
+        target_account_id: accountId,
+        target_requested_at: ap.readoption_requested_at,
+        target_operation_id: operationId,
+        target_lease_id: leaseId,
+        target_step: step,
+      });
+      if (error || data !== true)
+        throw new OmadaWaiting(
+          "The AP reconnect is waiting for its current operation to finish. Checking again shortly.",
+        );
+    };
     const device =
-      ap.controller_mac === null && kind === "onboard"
+      (ap.controller_mac === null || readopting) && kind === "onboard"
         ? await directAdoption(
             api,
             siteId,
             {
               serialNumber: ap.serial_number,
-              registeredMac: ap.registered_mac,
+              registeredMac: readopting ? ap.controller_mac : ap.registered_mac,
               informConfirmed: ap.inform_confirmed_at !== null,
               startedAt: ap.adoption_started_at,
               username:
@@ -137,9 +166,14 @@ export async function runNetworkOperation(operationId: string) {
                 ap.adoption_password_ciphertext === null
                   ? null
                   : openCredential(ap.adoption_password_ciphertext),
-              retryFailed: job.attempts === 1,
+              retryFailed: !readopting && job.attempts === 1,
+              requireSiteMatch: readopting,
             },
             async (address) => {
+              if (readopting) {
+                await advanceReadoption("started");
+                return;
+              }
               const { error } = await admin
                 .from("access_points")
                 .update({
@@ -155,15 +189,31 @@ export async function runNetworkOperation(operationId: string) {
             },
           )
         : await api.ownedDevice(siteId, ap.serial_number, ap.controller_mac);
-    if (!device)
+    if (!device) {
+      if (
+        ap.removed_at === null &&
+        ap.controller_mac !== null &&
+        pendingConfirmedDevice(
+          await api.devices(siteId),
+          siteId,
+          ap.serial_number,
+          ap.controller_mac,
+        ) !== null
+      )
+        throw new OmadaSetupNeeded(
+          "needs_credentials",
+          "The controller can reach this AP, but it is Pending adoption again. Confirm its Inform address and enter its current AP admin login to reconnect it.",
+        );
       throw new OmadaWaiting(
         "Waiting for this account's adopted AP to contact the controller. Complete its Controller Inform setup if it has not been connected yet.",
       );
+    }
     const deviceMac = normalizedMac(device.mac),
       model = string(device.modelName) ?? string(device.model);
     if (deviceMac === null || !/^([A-F0-9]{2}:){5}[A-F0-9]{2}$/.test(deviceMac) || model === null)
       throw new OmadaError(null, "The controller has not confirmed the AP identity.");
     const connected = device.status === 1;
+    if (readopting) await advanceReadoption("confirmed");
     const { error: identityError } = await admin
       .from("access_points")
       .update({
@@ -336,12 +386,14 @@ export async function runNetworkOperation(operationId: string) {
       error instanceof OmadaError || waiting
         ? error.message
         : "The network operation could not complete. Retry after checking the controller connection.";
-    if (waiting)
-      await admin
+    if (waiting) {
+      const reconnect = error instanceof OmadaSetupNeeded || error instanceof OmadaAdopting;
+      const update = admin
         .from("access_points")
         .update({
           provisioning_error: null,
           status: "registered",
+          ...(reconnect ? { portal_applied_at: null, portal_applied_url: null } : {}),
           setup_state:
             error instanceof OmadaSetupNeeded
               ? error.stage
@@ -350,8 +402,10 @@ export async function runNetworkOperation(operationId: string) {
                 : "searching",
         })
         .eq("id", apId)
-        .eq("account_id", accountId)
-        .is("controller_mac", null);
+        .eq("account_id", accountId);
+      if (reconnect) await update;
+      else await update.is("controller_mac", null);
+    }
     if (!waiting)
       await admin
         .from("access_points")
@@ -383,6 +437,7 @@ export async function queuePortalReconciliations() {
   const { data: aps } = await admin
     .from("access_points")
     .select("id,account_id,portal_applied_at,portal_applied_url")
+    .is("removed_at", null)
     .not("controller_mac", "is", null)
     .limit(100);
   for (const ap of aps ?? []) {

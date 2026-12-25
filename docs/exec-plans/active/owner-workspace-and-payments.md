@@ -12,6 +12,25 @@ Prepare local serial/optional-MAC registration, guided AP Inform setup and authe
 
 ## Progress
 
+- [x] (2026-12-25, owner request) Added an owner-only Remove access point action with deliberate
+  confirmation. Preserve vouchers/payments/sessions/bindings and registered AP ownership in a
+  removed record, hide it from active lists, block further grants/configuration, and request
+  revocation for existing access. Retain observations needed to finish cutoffs. No hardware reset
+  or controller Forget operation. Serialize removal with running controller/grant work, allow
+  owner re-registration under the existing identity rules, and test RLS/concurrent boundaries in
+  the disposable database. Do not remove the pilot AP during verification.
+- [x] (2026-12-25) All 14 migrations and SQL contracts pass, including removal/agent/foreign-account
+  checks, busy operations/guest leases, late webhook accounting, retained income/history and
+  separate-connection removal-versus-worker admission without deadlock. Applied
+  `20261225060449_owner_access_point_removal.sql` to hosted Supabase while preserving the real AP.
+- [x] (2026-12-25) Final `npm run verify` passes: 80 offline tests, formatting/lint/unused checks,
+  types and production build. Removal prototype interaction/focus/layout checks pass at desktop,
+  375px and 320px in both themes. Stable localhost preview restarted on 3006; sign-in returns 200,
+  anonymous removal returns 403 and production HTML contains no development reload client. Hosted
+  readback confirms the removal column is available and no real AP was removed. Security advisors
+  were reviewed before/after: the added owner-checked RPC is intentionally authenticated; the
+  pre-existing leaked-password-protection warning is outside this change.
+
 - [x] (2026-12-22) Implemented all approved workspace screens and their authenticated APIs.
 - [x] (2026-12-22) Added package speed/data limits and immutable entitlement snapshots, account
   profile/password updates, agent pause/restore/password reset, portal business/support snapshots,
@@ -170,16 +189,23 @@ Prepare local serial/optional-MAC registration, guided AP Inform setup and authe
   browser layout checks. Localhost is running with the 15-second protected worker.
 - [x] (2026-12-24) Final verification still passes after the lease-window and idempotent-cutoff
   guards. Live anonymous POSTs cannot save/activate bindings or unauthenticate devices (403).
-- [ ] (2026-12-24, owner deferred) Keep the real-phone expiry test pending. The owner explicitly
-  said they will answer after testing with mobile data disabled. Do not infer physical internet
-  cutoff from controller readback. Owner binding activation/manual-button acceptance on hardware
-  also remains distinct from the passing database/controller contracts.
+- [ ] (2026-12-24, reopened) The owner reports continued internet access after expiry. Restore the
+  AP's controller connection and repeat physical cutoff acceptance. Owner binding activation/manual
+  button acceptance on hardware also remains distinct from the passing database/controller contracts.
 - [ ] (2026-12-24, reopened cutoff bug) The owner reports the previously expired device still has
   internet. Its controller authorization record is invalid, but client detail reports inactive
   without an AP/SSID/IP. That offline record cannot prove AP traffic enforcement. Recheck client
   list/detail shape, AP connection/configuration, authentication-free/pre-auth policies and any
   alternate traffic path. Correct proof/retry handling and resolve the live mismatch; never report
   physical cutoff from an inactive historical client alone. Keep real identifiers out of this plan.
+- [x] (2026-12-24) Corrected false cutoff proof and added a separate live-confirmation field while
+  preserving historical receipts. Worker/owner retries now require connected-AP and live matching
+  client proof. Later authorized observations reopen work unless a newer entitlement explains them.
+  All 80 offline tests, production build and 13 isolated migration/database contracts pass. Applied
+  `20261224180000` to hosted Supabase with verify-full and preserved existing data/history.
+- [x] (2026-12-24, readiness review) Documented Vercel's `apps/web` root, production site origin,
+  Auth domain settings, persistent controller and protected scheduler requirements. Domain resolution
+  is implemented; public deployment and the real-device expiry failure remain separate open gates.
 - [ ] Complete provider-delivered test-mode payment/webhook-to-access acceptance, including failure,
   duplicate delivery and recovery. Two provider-linked test attempts remain Pending beyond ten
   minutes with no authorization grants. Reconcile them using matching test-mode provider evidence;
@@ -234,9 +260,10 @@ Approved screens now have account-scoped backend workflows. Offline and real-con
 operator checks passed. Hosted migrations and local owner/agent browser/HTTP acceptance passed;
 physical direct adoption and guest policy readback now pass. Local guest page/assets and the
 controller HTTP portal listener are LAN-reachable with automatic address reconciliation. The owner
-confirmed real voucher use, and the expired grant now has controller-confirmed cutoff. The owner
-deferred phone expiry confirmation; binding/manual-action hardware acceptance and public deployment
-remain separate gates.
+confirmed real voucher use, then reported continued access after expiry. The earlier cutoff result
+used offline history and was not live proof. Its replacement preserves that receipt and requires a
+connected AP/live matching client; physical expiry, binding/manual-action hardware acceptance and
+public deployment remain open gates.
 
 ## Context And Orientation
 

@@ -12,13 +12,15 @@ Owners can save device bindings (MAC/IP/package/AP), then explicitly authorize a
 recording a sale. Connected devices includes signal/presence observations and an Unauthenticate
 action. Expiry and owner cutoff use durable controller-confirmed revocation.
 Direct AP adoption, guest-policy readback and LAN guest-page reachability are confirmed on the
-pilot. The owner confirmed voucher use; controller cutoff of the expired session is verified.
-The owner deferred the real-phone expiry check. Payment and binding hardware acceptance remain.
+pilot. The owner confirmed voucher use, but later reported internet access after expiry while the
+AP was disconnected from its controller. An inactive historical client is not cutoff proof;
+restoring the AP connection and confirming real-device expiry remain open. Payment and binding
+hardware acceptance remain.
 Supabase Auth/Postgres and one server-side NuruPay merchant key provide the account/payment base.
 
 ## Development
 
-Requirements: Node.js and npm 11.12.1 (pinned in `package.json`). For local Supabase services,
+Requirements: Node.js 26 and npm 11.12.1 (pinned in `package.json`). For local Supabase services,
 install the [Supabase CLI](https://supabase.com/docs/guides/cli) and Docker.
 
 ```bash
@@ -30,6 +32,11 @@ npm run dev
 
 The web app runs at `http://localhost:3006`. Owners sign up at `/sign-up`. The server uses the
 Supabase project configured in `apps/web/.env.local`.
+
+For stable hardware acceptance without development reloads, run `npm run build`, then
+`npm run preview`. This also listens on port 3006 and resumes durable jobs every 15 seconds,
+but does not watch files or restart the server when the LAN address changes. Rebuild/restart it
+after code changes. Use `npm run dev` when actively editing the app.
 
 With Kiri/Docker running, `npm run omada:up` starts the local Omada controller. Open
 `https://localhost:8043` for initial controller setup. See [the controller guide](infra/omada/README.md)
@@ -63,9 +70,50 @@ Keep `NEXT_PUBLIC_SITE_URL=http://localhost:3006` locally: guest links automatic
 machine LAN address. Production uses the configured public site URL or Vercel's canonical domain. Follow [local AP acceptance](docs/runbooks/local-ap-acceptance.md).
 The Vercel app will still need a persistent reachable Omada service and a production job scheduler.
 
-The root `next` dependency supports Forkrail's framework detection from the repository root. Knip
-keeps that deployment dependency explicitly. Run `npm run verify` before deployment. Live AP setup
-requires a reachable, configured central Omada controller and verified EAP110 compatibility.
+## Vercel deployment settings
+
+Select **Next.js** and **Root Directory** `apps/web`. Enable access to files outside that directory
+for the root npm workspace/lockfile. Use `npm ci`, `npm run build` and the default Next.js output.
+Node.js 26 is declared in both package manifests. `apps/web/vercel.json` supplies app-root framework
+configuration. See [Vercel's monorepo setup](https://vercel.com/docs/monorepos).
+
+Add these existing values to **Production** environment variables; never regenerate the encryption
+key or scheduler secret during deployment:
+
+| Variables | Production value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | Existing Supabase project values |
+| `NEXT_PUBLIC_SITE_URL` | `https://hashinet.vercel.app` or your final HTTPS domain |
+| `ENCRYPTION_KEY` | Existing encryption key; changing it loses access to encrypted records |
+| `NURUPAY_API_KEY`, `NURUPAY_WEBHOOK_SECRET` | Shared merchant key and deployed endpoint signing secret |
+| `OMADA_CONTROLLER_ORIGIN`, `OMADA_INFORM_HOST` | Public controller HTTPS origin and bare public IP/hostname |
+| `OMADA_CONTROLLER_ID`, `OMADA_CLIENT_ID`, `OMADA_CLIENT_SECRET` | Existing public controller application credentials |
+| `CRON_SECRET` | Existing secret shared with the VPS scheduler |
+
+Omit local CA paths, TLS-name overrides and `SUPABASE_DB_URL` from Vercel. Database deployment is
+an operator command, `npm run db:deploy`, rather than a web build step. Guest URLs automatically
+use the production domain and retain `/wifi/<portal-id>`; localhost uses the machine LAN address.
+The controller stays on the VPS. Its minute-by-minute job timer works independently of Vercel cron,
+verifies the deployment using a fresh challenge before sending credentials, and begins processing
+once the deployed app has the matching `CRON_SECRET`. See [the VPS guide](infra/omada/production/README.md).
+
+There are also one-time provider settings that environment variables cannot configure:
+
+1. In Supabase Auth, set Site URL to the production origin and allow its `/auth/callback` URL.
+   Configure passkeys for that domain; localhost passkeys do not transfer between domains. Ensure
+   public sign-up email delivery is configured (custom SMTP if using Supabase's restricted default
+   sender). See [Auth redirects](https://supabase.com/docs/guides/auth/redirect-urls) and
+   [SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
+2. In NuruPay, register `https://hashinet.vercel.app/api/webhooks/nurupay` for **All events**, then
+   put that endpoint's signing secret in Vercel and redeploy. Allow public access to the guest
+   portal, webhook and scheduler proof endpoint through any deployment protection.
+3. Stop the local `dev`/`preview` server when production takes over: its worker would otherwise
+   reconcile controller portal settings back to the local LAN URL.
+
+Give Preview deployments a separate Supabase project and test payment credentials. Controller
+access and live NuruPay keys are blocked in preview, but those guards do not isolate database writes.
+Run `npm run verify` before deployment. Confirm a real guest can connect, use a voucher, lose access
+at expiry, and receive access after a provider-delivered signed payment webhook before selling access.
 
 ## Licence
 

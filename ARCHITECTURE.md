@@ -37,6 +37,12 @@ MAC and non-Pending account-site inventory before binding. Missing reported seri
 owner-provided. Temporary AP login credentials are encrypted and removed after confirmation.
 See ADR-0027 for the ownership, retry and data-preservation rules.
 
+Owner removal retains the AP row with `removed_at`/`removed_by` for historical joins and pending
+cutoff work. Active lists and grant/configuration admission exclude it. The owner-checked RPC
+serializes against network/grant admission and records revocation intent; read-only observations
+remain available without site/operator provisioning. Same-owner re-registration retains confirmed
+identity; removal does not authorize an account transfer or a hardware reset. See ADR-0033.
+
 `network_operations` has account-wide leases and delayed retry. Authenticated routes schedule work
 after responding; `/api/jobs/network` resumes it with a private bearer token. Development runs this
 worker every 15 seconds. Deployment requires a scheduler and a controller reachable from the app
@@ -63,8 +69,11 @@ sale. Verify its exact live MAC/IP/AP/site/SSID before granting access; saving a
 Preserve manual approval and immutable package snapshots as a separate entitlement source. Bindings
 do not create payment proof or voucher income. A server-only per-device lease serializes grants
 and revocation. Protected expiry work and owner Unauthenticate requests persist intent, preserve
-used codes/history, protect newer valid access and require controller readback before confirming
-cutoff. See ADR-0031.
+used codes/history and protect newer valid access. Cutoff confirmation requires a connected account
+AP and a live matching AP/SSID client reporting pending authentication, with no valid authorization
+record. A separate confirmation timestamp preserves older controller receipts without treating
+offline history as proof. Later live observations of authorized access reopen cutoff work unless a
+newer valid entitlement explains the access. See ADR-0031.
 See [ADR-0025](docs/engineering-decisions/0025-controller-operations-and-entitlements.md).
 
 ## Boundaries

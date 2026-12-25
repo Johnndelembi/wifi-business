@@ -88,6 +88,7 @@ export async function authorizeGuestSession(deviceSessionId: string) {
   const { data: ap } = await admin
     .from("access_points")
     .select("id")
+    .is("removed_at", null)
     .eq("account_id", authorization.account_id)
     .eq("controller_site_id", context.siteId)
     .eq("controller_mac", context.apMac)

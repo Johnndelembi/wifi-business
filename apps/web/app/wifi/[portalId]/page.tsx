@@ -88,6 +88,7 @@ export default async function GuestPortalPage({
     const { data: aps } = await admin
       .from("access_points")
       .select("controller_site_id,controller_mac,ssid_name")
+      .is("removed_at", null)
       .eq("account_id", account.id)
       .eq("status", "connected")
       .not("portal_applied_at", "is", null);

@@ -10,6 +10,7 @@ export default async function FirmwarePage() {
     .select(
       "id,name,model,hardware_version,region,firmware_version,latest_firmware_version,firmware_checked_at,firmware_release_notes,firmware_upgrade_target,status",
     )
+    .is("removed_at", null)
     .eq("account_id", owner.accountId)
     .order("created_at");
   return (

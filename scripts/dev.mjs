@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { resolvePortalOrigin } from "../apps/web/lib/network/portal-address.mjs";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+const preview = process.argv.includes("--preview");
 let stopping = false;
 function currentOrigin() {
   try {
@@ -16,7 +17,7 @@ let lastOrigin = currentOrigin();
 function startServer() {
   const server = spawn(
     process.execPath,
-    [resolve("../../node_modules/next/dist/bin/next"), "dev", "-p", "3006"],
+    [resolve("../../node_modules/next/dist/bin/next"), preview ? "start" : "dev", "-p", "3006"],
     { stdio: "inherit", env: process.env },
   );
   server.on("exit", (code) => {
@@ -51,7 +52,7 @@ const timer = setInterval(async () => {
   running = true;
   try {
     const origin = currentOrigin();
-    if (origin !== null && origin !== lastOrigin) {
+    if (!preview && origin !== null && origin !== lastOrigin) {
       // Next.js reads allowedDevOrigins at startup; refresh it after DHCP changes.
       lastOrigin = origin;
       await restartServer();

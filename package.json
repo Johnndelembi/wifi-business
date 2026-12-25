@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "npm run web:dev",
+    "preview": "npm run preview --workspace @hashinet/web",
     "web:dev": "npm run dev --workspace @hashinet/web",
     "omada:up": "node scripts/omada-up.mjs",
     "omada:stop": "docker compose -f infra/omada/compose.yml stop",
@@ -28,5 +29,8 @@
     "knip": "6.49.0",
     "next": "16.4.5",
     "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": "26.x"
   }
 }

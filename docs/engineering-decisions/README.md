@@ -45,3 +45,5 @@ grows without changing direction; its status line says when. Number records sequ
 | [0029](0029-controller-verified-guest-connection.md) | Controller-verified guest metadata, scoped tickets and local HTTP voucher sessions | accepted |
 | [0030](0030-device-presence-and-voucher-income.md) | Fresh device signal/presence and income from confirmed voucher use | accepted |
 | [0031](0031-package-expiry-and-owner-bindings.md) | Remaining-duration grants, confirmed cutoff and explicit owner device bindings | accepted |
+| [0032](0032-public-omada-controller.md) | Persistent public controller, trusted IP HTTPS and preserved instance identity | accepted |
+| [0033](0033-owner-access-point-removal.md) | Owner-confirmed AP removal preserves history and blocks further activations | accepted |

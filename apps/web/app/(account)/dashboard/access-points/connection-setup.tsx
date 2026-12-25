@@ -21,12 +21,17 @@ export function ConnectionSetup({
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [copied, setCopied] = useState(false),
-    [confirmed, setConfirmed] = useState(item.inform_confirmed_at !== null),
+    [confirmed, setConfirmed] = useState(
+      item.adoption_confirmed_at === null && item.inform_confirmed_at !== null,
+    ),
     [username, setUsername] = useState(""),
     [password, setPassword] = useState(""),
     [macAddress, setMacAddress] = useState(item.registered_mac ?? ""),
     [busy, setBusy] = useState(false);
-  const needsLogin = item.setup_state === "needs_credentials";
+  const reconnecting = item.adoption_confirmed_at !== null;
+  const needsLogin =
+    item.setup_state === "needs_credentials" ||
+    (reconnecting && (item.readoption_requested_at === null || item.setup_state === "failed"));
   useEffect(() => {
     let active = true,
       loaded = false;
@@ -91,6 +96,7 @@ export function ConnectionSetup({
       body: JSON.stringify({
         action: "onboard",
         informConfigured: true,
+        ...(reconnecting ? { reconnectConfirmed: true } : {}),
         ...(username !== "" && password !== ""
           ? { deviceUsername: username, devicePassword: password }
           : {}),
@@ -113,7 +119,7 @@ export function ConnectionSetup({
 
   return (
     <details className="ap-connect" open>
-      <summary>Connect access point</summary>
+      <summary>{reconnecting ? "Reconnect access point" : "Connect access point"}</summary>
       <ol>
         <li>
           Open the AP’s management page. Sign in with its admin login, or create one if this is its
@@ -210,11 +216,15 @@ export function ConnectionSetup({
             onChange={(event) => setConfirmed(event.target.checked)}
             required
           />{" "}
-          I saved this Controller Inform URL on my AP.
+          {reconnecting
+            ? "I saved this Controller Inform URL on my AP and authorize reconnecting it to this account."
+            : "I saved this Controller Inform URL on my AP."}
         </label>
         <Button kind="primary" type="submit" busy={busy} disabled={informUrl === null}>
           {needsLogin
-            ? "Authenticate and connect"
+            ? reconnecting
+              ? "Authenticate and reconnect"
+              : "Authenticate and connect"
             : item.adoption_started_at === null
               ? "Check connection"
               : "Retry connection"}

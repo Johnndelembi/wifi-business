@@ -27,11 +27,10 @@ export async function revokeGuestSession(sessionId: string) {
     const api = new OmadaApi();
     const { data: ap } = await admin
       .from("access_points")
-      .select("serial_number,controller_mac")
+      .select("serial_number,controller_mac,ssid_name")
       .eq("account_id", session.account_id)
       .eq("controller_site_id", session.omada_site_id)
       .eq("controller_mac", session.access_point_reference)
-      .eq("ssid_name", session.omada_ssid_name)
       .maybeSingle();
     if (ap === null || ap.controller_mac === null) throw new Error("Missing access point binding.");
     const device = await api.ownedDevice(
@@ -48,7 +47,7 @@ export async function revokeGuestSession(sessionId: string) {
         session.omada_site_id as string,
         session.device_reference as string,
         session.access_point_reference as string,
-        session.omada_ssid_name as string,
+        [session.omada_ssid_name as string, ap.ssid_name],
       );
     if (!(await verify())) {
       if (performance.now() - leaseStarted > 60_000)

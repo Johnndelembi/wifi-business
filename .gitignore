@@ -39,3 +39,7 @@ data/**
 # Database dumps never enter the repository; they can hold customers' personal data.
 *.sql.gz
 **/database-backups/
+
+# Python infrastructure checks.
+__pycache__/
+*.pyc

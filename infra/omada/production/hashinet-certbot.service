@@ -1,0 +1,10 @@
+[Unit]
+Description=Renew HashiNet controller IP certificates
+Wants=network-online.target
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hashinet/certbot/bin/certbot renew --quiet --deploy-hook "/usr/sbin/nginx -t && /usr/bin/systemctl reload nginx"
+PrivateTmp=true
+UMask=0077

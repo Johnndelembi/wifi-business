@@ -66,6 +66,7 @@ export async function POST() {
   const { data, error } = await owner.supabase
     .from("access_points")
     .select("id")
+    .is("removed_at", null)
     .eq("account_id", owner.accountId)
     .not("controller_mac", "is", null)
     .not("adoption_confirmed_at", "is", null)

@@ -11,6 +11,7 @@ export async function GET() {
     .select(
       "id,name,model,hardware_version,region,firmware_version,latest_firmware_version,firmware_checked_at,firmware_release_notes,firmware_upgrade_target,status",
     )
+    .is("removed_at", null)
     .eq("account_id", owner.accountId)
     .order("created_at");
   if (error) return Response.json({ error: "Could not load firmware status." }, { status: 503 });
@@ -29,6 +30,7 @@ export async function POST() {
   const { data, error } = await owner.supabase
     .from("access_points")
     .select("id")
+    .is("removed_at", null)
     .eq("account_id", owner.accountId)
     .limit(50);
   if (error) return Response.json({ error: "Could not load access points." }, { status: 503 });

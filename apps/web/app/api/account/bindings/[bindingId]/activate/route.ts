@@ -25,6 +25,7 @@ export async function POST(
   const { data: ap } = await owner.supabase
     .from("access_points")
     .select("controller_site_id,controller_mac,ssid_name")
+    .is("removed_at", null)
     .eq("id", binding.access_point_id)
     .eq("account_id", owner.accountId)
     .eq("status", "connected")
