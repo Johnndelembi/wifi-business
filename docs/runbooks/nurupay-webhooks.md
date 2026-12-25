@@ -6,7 +6,7 @@ deployment is a separate step.
 | Environment | Endpoint |
 | --- | --- |
 | Local development | `http://localhost:3006/api/webhooks/nurupay` |
-| Planned production | `https://hashinet.vercel.app/api/webhooks/nurupay` |
+| Planned production | `https://wifi-business.vercel.app/api/webhooks/nurupay` |
 
 `GET` returns a small endpoint description for checking the route. Provider deliveries use `POST`.
 The route does not require an owner sign-in and bypasses Supabase user-session refresh. An unsigned
@@ -18,7 +18,7 @@ POST is refused; a browser GET does not verify the signing secret or database re
    redirect or Vercel deployment-protection challenge. No deployment was made while adding this
    endpoint.
 2. In NuruPay, open **Developers → Webhooks** in the intended mode. Add
-   `https://hashinet.vercel.app/api/webhooks/nurupay` and select **All events**. The currently
+   `https://wifi-business.vercel.app/api/webhooks/nurupay` and select **All events**. The currently
    documented events are `collection.succeeded`, `collection.failed` and `collection.expired`.
 3. Save the endpoint's signing secret as server-only `NURUPAY_WEBHOOK_SECRET`. Use the dashboard
    secret beginning `whsec_`, not the API key. Never put either secret in a `NEXT_PUBLIC_` variable.
@@ -31,7 +31,7 @@ POST is refused; a browser GET does not verify the signing secret or database re
 
 NuruPay cannot deliver directly to localhost. Until public deployment, use the offline tests and
 the local route checks below. Keep `NEXT_PUBLIC_SITE_URL=http://localhost:3006` during local work;
-use `https://hashinet.vercel.app` for production.
+use `https://wifi-business.vercel.app` for production.
 
 ## Delivery behavior
 

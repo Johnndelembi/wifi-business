@@ -49,8 +49,8 @@ test("loopback IPs and alternate local ports resolve to the same machine", () =>
 });
 test("public site origins are preserved without inspecting local interfaces", () => {
   assert.equal(
-    resolvePortalOrigin({ ...local, siteUrl: "https://hashinet.vercel.app/" }, {}),
-    "https://hashinet.vercel.app",
+    resolvePortalOrigin({ ...local, siteUrl: "https://wifi-business.vercel.app/" }, {}),
+    "https://wifi-business.vercel.app",
   );
   assert.equal(
     resolvePortalOrigin({ ...local, siteUrl: "https://wifi.example.com" }, {}),
@@ -64,12 +64,12 @@ test("Vercel production uses its canonical domain even if a localhost value was 
         ...local,
         vercel: "1",
         deployment: "production",
-        productionHost: "hashinet.vercel.app",
+        productionHost: "wifi-business.vercel.app",
         deploymentHost: "hashinet-deployment.vercel.app",
       },
       {},
     ),
-    "https://hashinet.vercel.app",
+    "https://wifi-business.vercel.app",
   );
 });
 test("Vercel previews use their deployment domain and a configured custom site URL takes priority", () => {
@@ -78,7 +78,7 @@ test("Vercel previews use their deployment domain and a configured custom site U
     siteUrl: null,
     vercel: "1",
     deployment: "preview",
-    productionHost: "hashinet.vercel.app",
+    productionHost: "wifi-business.vercel.app",
     deploymentHost: "hashinet-preview.vercel.app",
   };
   assert.equal(resolvePortalOrigin(preview, {}), "https://hashinet-preview.vercel.app");

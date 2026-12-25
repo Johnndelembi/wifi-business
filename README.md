@@ -48,7 +48,7 @@ when needed) and run `npm run db:deploy`. Existing migration history and data ar
 `SUPABASE_DB_CA_CERT_FILE` if the database needs an explicit trusted CA bundle; certificate and
 hostname checks remain enabled. The local NuruPay endpoint is
 `http://localhost:3006/api/webhooks/nurupay`. After deployment, register
-`https://hashinet.vercel.app/api/webhooks/nurupay` for **All events** and save its `whsec_…` signing
+`https://wifi-business.vercel.app/api/webhooks/nurupay` for **All events** and save its `whsec_…` signing
 secret as server-only `NURUPAY_WEBHOOK_SECRET`. See [the webhook runbook](docs/runbooks/nurupay-webhooks.md).
 Never place `SUPABASE_SECRET_KEY`, AP admin credentials or NuruPay keys in browser code.
 
@@ -83,7 +83,7 @@ key or scheduler secret during deployment:
 | Variables | Production value |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | Existing Supabase project values |
-| `NEXT_PUBLIC_SITE_URL` | `https://hashinet.vercel.app` or your final HTTPS domain |
+| `NEXT_PUBLIC_SITE_URL` | `https://wifi-business.vercel.app` or your final HTTPS domain |
 | `ENCRYPTION_KEY` | Existing encryption key; changing it loses access to encrypted records |
 | `NURUPAY_API_KEY`, `NURUPAY_WEBHOOK_SECRET` | Shared merchant key and deployed endpoint signing secret |
 | `OMADA_CONTROLLER_ORIGIN`, `OMADA_INFORM_HOST` | Public controller HTTPS origin and bare public IP/hostname |
@@ -104,7 +104,7 @@ There are also one-time provider settings that environment variables cannot conf
    public sign-up email delivery is configured (custom SMTP if using Supabase's restricted default
    sender). See [Auth redirects](https://supabase.com/docs/guides/auth/redirect-urls) and
    [SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
-2. In NuruPay, register `https://hashinet.vercel.app/api/webhooks/nurupay` for **All events**, then
+2. In NuruPay, register `https://wifi-business.vercel.app/api/webhooks/nurupay` for **All events**, then
    put that endpoint's signing secret in Vercel and redeploy. Allow public access to the guest
    portal, webhook and scheduler proof endpoint through any deployment protection.
 3. Stop the local `dev`/`preview` server when production takes over: its worker would otherwise

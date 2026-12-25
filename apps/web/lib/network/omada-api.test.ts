@@ -279,18 +279,23 @@ test("an existing AP portal is updated to a new origin with confirmed restricted
     "AA:00:00:00:00:01",
     "ap-fixture",
     "Fixture Guest",
-    "https://hashinet.vercel.app/wifi/fixture",
+    "https://wifi-business.vercel.app/wifi/fixture",
   );
   const refresh = calls.slice(checkpoint);
   const portal = refresh.find(
     (c) => c.method === "PATCH" && c.path.endsWith("/portal/portal-fixture"),
   );
-  assert.equal(object(portal?.body.externalPortal).serverUrl, "hashinet.vercel.app/wifi/fixture");
+  assert.equal(
+    object(portal?.body.externalPortal).serverUrl,
+    "wifi-business.vercel.app/wifi/fixture",
+  );
   assert.equal(object(portal?.body.externalPortal).serverUrlScheme, "https");
   const access = refresh.find(
     (c) => c.method === "PATCH" && c.path.endsWith("/setting/access-control"),
   );
-  assert.deepEqual(access?.body.preAuthAccessPolicies, [{ type: 2, url: "hashinet.vercel.app" }]);
+  assert.deepEqual(access?.body.preAuthAccessPolicies, [
+    { type: 2, url: "wifi-business.vercel.app" },
+  ]);
   assert.equal(access?.body.freeAuthClientEnable, false);
   assert.equal(
     refresh.some((c) => c.method === "POST" && c.path.endsWith("/ssids")),

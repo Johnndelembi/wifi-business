@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Updated the planned Vercel site and NuruPay webhook origin to `wifi-business.vercel.app`; the VPS network scheduler now targets that domain.
+
 - Prepared the nested Next.js app for Vercel with Node.js 26, production environment guidance,
   preview guards for Omada/live payments and a VPS scheduler for frequent durable jobs without
   Vercel cron. Bind scheduler proofs to the canonical HTTPS origin before sending credentials.

@@ -94,7 +94,7 @@ refreshes the dev server's allowed origins and queues controller policy reconcil
 portal port 8088 and HTTPS portal port 8843 must be reachable by clients; HTTPS administration
 8043 stays loopback-only in the local Compose configuration.
 
-The future public app and webhook use `https://hashinet.vercel.app`. Before deploying, configure
+The future public app and webhook use `https://wifi-business.vercel.app`. Before deploying, configure
 Supabase Auth origins/passkeys, public HTTPS, a persistent reachable controller with the required
 TCP/UDP device ports, the public site URL, matching webhook signing secret, and a scheduler
 calling `/api/jobs/network` with `Authorization: Bearer <CRON_SECRET>`. The current `vercel.json`
