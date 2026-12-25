@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added four bundled captive-portal themes (New Year, Coastline, Night Market, Hearth) with a
+  richer owner editor, phone preview, private drafts and published snapshots. Added automatic,
+  controller-verified guest device lookup when Omada's redirect arrives before its client list.
+  Existing published portals use refreshed Hearth styling without changing voucher or payment rules.
+
+
 - Updated the planned Vercel site and NuruPay webhook origin to `wifi-business.vercel.app`; the VPS network scheduler now targets that domain.
 
 - Prepared the nested Next.js app for Vercel with Node.js 26, production environment guidance,

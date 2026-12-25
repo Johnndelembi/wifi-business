@@ -115,6 +115,11 @@ export async function resolveControllerPortalContext(
 ): Promise<OmadaPortalContext | null> {
   const row = object(query) ?? {},
     parsed = parseOmadaPortalQuery(row, nowMs);
+  // A controller redirect is one complete, short-lived statement. A bad timestamp, IP,
+  // radio or site must not quietly degrade into a raw MAC-only lookup. The MAC-only
+  // lookup remains available to trusted server workflows that pass just clientMac.
+  const redirectDetails = ["clientIp", "apMac", "ssidName", "radioId", "site", "t"];
+  if (redirectDetails.some((key) => key in row) && parsed === null) return null;
   const normalizeMac = (value: unknown) => {
     const address = text(value)?.replaceAll("-", ":").toUpperCase() ?? null;
     return address !== null && MAC_ADDRESS.test(address) ? address : null;
@@ -145,6 +150,8 @@ export async function resolveControllerPortalContext(
         address === null ||
         ip === null ||
         accessMac === null ||
+        (parsed !== null &&
+          (ip !== parsed.clientIp || integer(client.radioId) !== parsed.radioId)) ||
         (clientMac !== null ? address !== clientMac : ip !== peer)
       )
         continue;

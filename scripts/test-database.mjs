@@ -56,6 +56,7 @@ for (const file of readdirSync("supabase/migrations")
   console.log(`Migration passed: ${file}`);
 }
 psql(["-f", "supabase/tests/workspace.sql"]);
+psql(["-f", "supabase/tests/portal-themes.sql"]);
 psql(["-f", "supabase/tests/direct-inform.sql"]);
 psql(["-f", "supabase/tests/device-signal-and-income.sql"]);
 psql(["-f", "supabase/tests/revocation-and-bindings.sql"]);

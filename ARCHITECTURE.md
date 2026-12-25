@@ -25,6 +25,14 @@ voucher agents use email/password.
 
 ## Network and guest access
 
+`portal_settings` stores draft fields separately from a complete published snapshot. The owner-only
+portal RPC validates and saves the draft, while the public `/wifi/<portal-id>` route reads only
+published fields. Four bundled CSS themes avoid external guest asset hosts. Omada's redirect fields
+are hints for device discovery; the server checks the exact active AP, site, SSID and live client
+before sealing a device ticket. The guest page retries that lookup automatically when the controller
+client list lags behind the redirect. Browsers never submit a trusted MAC directly.
+
+
 HashiNet operates a persistent Omada controller separately from the Next.js app. One controller
 site belongs to each account. The Open API client uses server-only platform credentials; each site
 has an encrypted device password and Hotspot Operator credential for external-portal authorization.

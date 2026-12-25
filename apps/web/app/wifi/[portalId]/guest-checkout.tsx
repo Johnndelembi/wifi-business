@@ -1,10 +1,12 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type CSSProperties, type FormEvent, useEffect, useState } from "react";
+import { PortalBrand } from "@/components/portal/portal-brand";
 import { Button, Field, Pill } from "@/components/ui/ui";
 import { formatDuration, formatTzs } from "@/lib/money";
 import type { GuestConnection } from "@/lib/network/guest-connection";
 import { readableTextColour } from "@/lib/portal-colours";
+import type { PortalThemeId } from "@/lib/portal-themes";
 import type { Database } from "@/lib/supabase/database.types";
 import { GuestVoucher } from "./guest-voucher";
 
@@ -47,6 +49,11 @@ export function GuestCheckout({
   message,
   backgroundColour,
   buttonColour,
+  themeId,
+  brandMark,
+  eyebrowText,
+  announcementText,
+  footerNote,
   showPackages,
   packages,
   connection,
@@ -58,11 +65,20 @@ export function GuestCheckout({
   message: string;
   backgroundColour: string;
   buttonColour: string;
+  themeId: PortalThemeId;
+  brandMark: string;
+  eyebrowText: string;
+  announcementText: string;
+  footerNote: string;
   showPackages: boolean;
   packages: Package[];
   connection: GuestConnection | null;
 }) {
   const [mode, setMode] = useState<"voucher" | "buy">("voucher");
+  const [activeConnection, setActiveConnection] = useState(connection);
+  const [deviceLookup, setDeviceLookup] = useState<"checking" | "ready" | "unavailable">(
+    connection === null ? "checking" : "ready",
+  );
   const [selectedPackage, setSelectedPackage] = useState(packages[0]?.id ?? "");
   const [phone, setPhone] = useState("");
   const [token, setToken] = useState<string | null>(null);
@@ -75,6 +91,53 @@ export function GuestCheckout({
     durationMinutes: number;
   } | null>(null);
   const buttonTextColour = readableTextColour(buttonColour);
+  const portalStyle = {
+    "--portal-bg": backgroundColour,
+    "--portal-accent": buttonColour,
+    "--portal-accent-ink": buttonTextColour,
+  } as CSSProperties;
+
+  useEffect(() => {
+    if (activeConnection !== null) return;
+    let active = true;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const deadline = Date.now() + 35_000;
+    const parameters = new URLSearchParams(window.location.search);
+    parameters.set("portalId", portalId);
+    const findDevice = async () => {
+      attempts += 1;
+      const abort = new AbortController();
+      const timeout = setTimeout(() => abort.abort(), 8000);
+      const response = await fetch(`/api/public/connection?${parameters.toString()}`, {
+        cache: "no-store",
+        signal: abort.signal,
+      }).catch(() => null);
+      clearTimeout(timeout);
+      if (!active) return;
+      const body = response?.ok ? record(await response.json().catch(() => null)) : null;
+      if (!active) return;
+      const found = record(body?.connection);
+      if (typeof found?.ticket === "string" && typeof found.storageKey === "string") {
+        setActiveConnection({ ticket: found.ticket, storageKey: found.storageKey });
+        setDeviceLookup("ready");
+        return;
+      }
+      if (
+        response?.status !== 400 &&
+        response?.status !== 404 &&
+        attempts < 15 &&
+        Date.now() < deadline
+      )
+        timer = setTimeout(() => void findDevice(), 2000);
+      else setDeviceLookup("unavailable");
+    };
+    void findDevice();
+    return () => {
+      active = false;
+      if (timer !== null) clearTimeout(timer);
+    };
+  }, [activeConnection, portalId]);
 
   useEffect(() => {
     if (token === null) return;
@@ -131,8 +194,8 @@ export function GuestCheckout({
 
   async function startPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (connection === null) {
-      setError("Refresh this WiFi sign-in page to identify your device before paying.");
+    if (activeConnection === null) {
+      setError("This device is still being identified. Keep this WiFi sign-in page open.");
       return;
     }
     setBusy(true);
@@ -144,7 +207,7 @@ export function GuestCheckout({
         portalId,
         packageId: selectedPackage,
         phone,
-        connectionTicket: connection.ticket,
+        connectionTicket: activeConnection.ticket,
       }),
     }).catch(() => null);
     setBusy(false);
@@ -174,11 +237,16 @@ export function GuestCheckout({
 
   const packageActive = packages.find((item) => item.id === selectedPackage) ?? null;
   return (
-    <main className="public-portal-shell" style={{ backgroundColor: backgroundColour }}>
+    <main className="public-portal-shell" data-portal-theme={themeId} style={portalStyle}>
       <section className="public-portal-card" aria-labelledby="guest-portal-title">
-        <div className="guest-account-name">{accountName}</div>
-        <h1 id="guest-portal-title">{title}</h1>
-        <p>{message}</p>
+        <PortalBrand
+          accountName={accountName}
+          announcementText={announcementText}
+          brandMark={brandMark}
+          eyebrowText={eyebrowText}
+          message={message}
+          title={title}
+        />
 
         <fieldset className="portal-access-tabs" aria-label="Choose how to connect">
           <Button aria-pressed={mode === "voucher"} onClick={() => setMode("voucher")}>
@@ -190,17 +258,22 @@ export function GuestCheckout({
             </Button>
           ) : null}
         </fieldset>
-        {connection === null ? (
-          <div className="public-payment-state" role="status">
-            <p>
-              We could not identify this device on the WiFi network. Keep connected to this WiFi and
-              refresh its sign-in page.
-            </p>
-            <Button onClick={() => window.location.reload()}>Refresh connection</Button>
-          </div>
+        {deviceLookup === "checking" ? (
+          <p className="portal-device-status" role="status">
+            Identifying this device on the guest WiFi…
+          </p>
+        ) : deviceLookup === "unavailable" ? (
+          <p className="portal-device-status" role="status">
+            This device did not appear in the WiFi controller yet. Stay on the guest WiFi and reopen
+            its sign-in page.
+          </p>
         ) : null}
         <div hidden={mode !== "voucher"}>
-          <GuestVoucher portalId={portalId} connection={connection} buttonColour={buttonColour} />
+          <GuestVoucher
+            portalId={portalId}
+            connection={activeConnection}
+            buttonColour={buttonColour}
+          />
         </div>
         {mode !== "buy" ? null : !showPackages ? (
           <div className="public-payment-state">
@@ -256,7 +329,7 @@ export function GuestCheckout({
             <Button
               busy={busy}
               className="guest-pay-button"
-              disabled={token !== null || connection === null}
+              disabled={token !== null || activeConnection === null}
               kind="primary"
               style={{ backgroundColor: buttonColour, color: buttonTextColour }}
               type="submit"
@@ -317,10 +390,11 @@ export function GuestCheckout({
           </div>
         ) : null}
         {supportPhone !== null ? (
-          <p>
+          <p className="portal-support">
             Need help? <a href={`tel:${supportPhone}`}>{supportPhone}</a>
           </p>
         ) : null}
+        {footerNote ? <p className="portal-footer-note">{footerNote}</p> : null}
         <p className="guest-brand">WiFi access by HashiNet</p>
       </section>
     </main>

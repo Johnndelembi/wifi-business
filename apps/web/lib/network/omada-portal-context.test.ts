@@ -51,17 +51,27 @@ test("recovers missing redirect parameters only from an exact live request-IP ma
     null,
   );
 });
-test("refreshes a stale redirect using live controller data rather than trusting its IP or clock", async () => {
-  const context = await resolveControllerPortalContext(
-    { ...query, t: "1", clientIp: "192.0.2.250", radioId: "1" },
+test("rejects expired, incomplete or contradictory supplied redirect details", async () => {
+  for (const bad of [
+    { ...query, t: "1" },
+    { ...query, clientIp: "192.0.2.250" },
+    { ...query, radioId: "1" },
+    { ...query, radioId: "invalid" },
+    { clientMac: query.clientMac, apMac: query.apMac },
+  ]) {
+    assert.equal(
+      await resolveControllerPortalContext(bad, "203.0.113.1", [ap], async () => [client], now),
+      null,
+    );
+  }
+  const current = await resolveControllerPortalContext(
+    query,
     "203.0.113.1",
     [ap],
     async () => [client],
     now,
   );
-  assert.equal(context?.clientIp, client.ip);
-  assert.equal(context?.radioId, 0);
-  assert.equal(context?.timestampMs, now);
+  assert.equal(current?.clientMac, "10:00:00:00:00:01");
 });
 test("rejects inactive, malformed, foreign-AP and foreign-SSID controller clients", async () => {
   for (const change of [
@@ -118,4 +128,26 @@ test("rejects ambiguous IP matches across account sites and reads each candidate
   );
   assert.equal(result, null);
   assert.deepEqual(sites, [ap.siteId, "second-site"]);
+});
+
+test("a fresh Omada redirect can acquire its connection after the controller lists the client", async () => {
+  let observations = 0;
+  const observe = async () => {
+    observations += 1;
+    return observations === 1 ? [] : [client];
+  };
+  // Behind Vercel, the HTTP peer is the router's public IP, not the client's WiFi IP.
+  const peer = "203.0.113.99";
+  assert.equal(await resolveControllerPortalContext(query, peer, [ap], observe, now), null);
+  const ready = await resolveControllerPortalContext(query, peer, [ap], observe, now + 2000);
+  assert.equal(ready?.clientMac, "10:00:00:00:00:01");
+  assert.equal(ready?.clientIp, "192.0.2.1");
+  assert.equal(ready?.timestampMs, now + 2000);
+});
+
+test("public redirect preflight requires complete fresh hints before a controller lookup", async () => {
+  for (const hints of [{}, { clientMac: query.clientMac }, { ...query, t: "1" }]) {
+    assert.equal(parseOmadaPortalQuery(hints, now), null);
+  }
+  assert.ok(parseOmadaPortalQuery(query, now));
 });

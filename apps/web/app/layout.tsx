@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./hearth.css";
+import "./portal-themes.css";
 import { THEME_SCRIPT } from "@/lib/theme";
 
 // Self-hosted (OFL-1.1, see public/fonts/OFL.txt) on every page, the guest portal included: the

@@ -44,8 +44,11 @@ MFA is not required. See [ADR-0019](docs/engineering-decisions/0019-account-owne
 8. Owners can see account usage, visitors, voucher sales and payment dashboards. Agents see only
    their own voucher desk and sales.
 9. Owners inspect all account transactions with status/date/search filters and details.
-10. Owners edit captive-portal text, branding/colors and package visibility with draft, phone preview
-    and deliberate publish. Custom scripts are not accepted.
+10. Owners choose New Year, Coastline, Night Market or Hearth captive-portal themes and edit the
+    short brand mark, text, colours, support/footer details and package visibility. A phone preview,
+    private draft and deliberate publish separate editing from the live guest page. Custom scripts
+    and remote assets are not accepted. The guest page automatically retries device identification
+    from Omada's redirect and live client list before redeeming a voucher or starting payment.
 11. Owners see fresh device signal in dBm, online/offline/unknown observations, activation and
     last-seen times. They can unauthenticate a device; controller cutoff is confirmed separately
     from an elapsed deadline. Overview income includes each successfully used voucher once.

@@ -52,42 +52,25 @@ The theme setting is Light, Dark or System, and System is the default: it follow
 changes with it. A signed-in person's choice wins from then on. The sign-in screens are always dark,
 and everything they open (Contact support, Send feedback) is dark with them.
 
-Each venue can set its own colours, logo and background (ADR-0009), with HashiNet's defaults of ember
-on a midnight field. Text colours are computed from them, so any choice stays readable, and a
-background photo sits under a 55% black scrim.
+The guest portal is one phone-first page with voucher entry and, when enabled, a package purchase
+choice. Payment asks for a mobile-money number and waits for the signed provider result before
+requesting device access. A six-digit voucher is redeemed once for one device. The same page reports
+controller connection progress and access status. If the AP has not yet reported the guest, the page
+checks automatically for a short period; it does not ask for a manual Connect or Refresh step.
 
-The guest portal is two pages that link to each other: the voucher page (enter the code, then
-Connect, since the phone has already joined the network; under "No voucher?", a link to the plans) and
-the buy page, the plans every guest sees. Where the business takes payments online, the guest chooses a
-package, enters the mobile number and taps Pay. Otherwise the plans are a plain list with no choosing,
-then "Where to buy" in the venue's words and a Call button when it gives a number; never a number to pay
-ahead, since a sale is recorded as it happens. Under "Have a voucher?", a link to the voucher page. A
-venue chooses which opens first: the voucher page where it sells at the counter, the buy page where
-guests buy on the portal. After paying, the guest lands on the voucher page with the paid code entered, signing in. The
-venue's name and place sit at the top left and its logo, which is optional, at the top right, as on a
-printed voucher. The whole page is one colour with the action button filled, and the HashiNet arc sits
-faint in the bottom corner, as on sign-in. Every page fits one phone screen, the signature included;
-fields and buttons are 44px.
+Owners choose among four bundled themes: **New Year** (midnight and gold), **Coastline** (sea glass
+and warm sand), **Night Market** (plum and electric citrus), and **Hearth** (HashiNet's warm ink and
+ember). Each has its own surface, typography rhythm and decoration, while sharing clear form controls
+and the owner's chosen background/action colours. CSS artwork, text and self-hosted fonts work before
+a guest has full internet. Captive-browser inputs remain at least 44px and 16px text to avoid phone
+zoom. Text and controls keep contrast in the selected design, independent of dashboard light/dark mode.
 
-Themes are a page colour and a button colour. There are three: Midnight and ember (the default), White
-(a white page with the app's midnight button), and Your colours, which starts at wine `#7A1F2B` and gold
-`#F2C14E` for a business to change to its own. Everything else is worked out from the two: text is midnight or off-white, whichever reads
-on the page (black or white on a mid-tone page where neither reaches 4.5:1), secondary text is the
-softest grey that still reads at 4.5:1, field edges and the chosen package reach 3:1, and the button's
-text is midnight or white. A button colour too close to the page colour is flagged. The portal's words
-say what to do in plain terms; the bonfire stays in the welcome and the brand, not in instructions.
-
-The journey: on the voucher path, a wrong code keeps what was typed; a voucher at its device limit asks
-for its switch PIN to move here; a voucher that has run out offers another voucher or the plans. The
-portal has no scanner: the QR code joins the WiFi, and the code is typed. On the buy path, Pay waits on the phone's approval and moves on by itself; a failed
-payment says nothing was taken. Connect, Move it here and Pay stay greyed until their field is
-complete. When a venue asks guests to accept terms, it writes them in its portal settings,
-and a line under Connect and Pay links to them: "By connecting, you accept the venue's terms." Signing in shows the code and nothing else; the code gets a Copy button only where the guest
-needs it: when the sign-in fails, and on the online page, where one button copies the code and the
-switch PIN together and asks the guest to keep both, since the PIN shows only once. The printed
-voucher says what to do in order (scan to join our WiFi, then enter this code) and asks the guest
-to keep nothing. Its QR code is the venue's WiFi, as any WiFi QR code: a phone's camera offers to
-join it.
+The owner edits a short brand mark, business name, eyebrow, welcome heading and message,
+announcement, support number, footer note, colours and package visibility. The editor's phone
+preview shares guest-facing markup and styles. Saving keeps a private draft; publishing copies every
+field into a separate snapshot that guests see. No custom HTML, scripts or remote images are accepted.
+An existing published page gains the refreshed Hearth styling when this release deploys, while its
+saved text, colours, package visibility and payment/voucher behavior stay in place.
 
 ## Typography
 

@@ -2,7 +2,11 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { type GuestConnection, issueGuestConnection } from "@/lib/network/guest-connection";
 import { OmadaApi } from "@/lib/network/omada-api";
-import { resolveControllerPortalContext } from "@/lib/network/omada-portal-context";
+import {
+  parseOmadaPortalQuery,
+  resolveControllerPortalContext,
+} from "@/lib/network/omada-portal-context";
+import { isPortalThemeId } from "@/lib/portal-themes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { GuestCheckout } from "./guest-checkout";
 
@@ -43,7 +47,7 @@ export default async function GuestPortalPage({
   const { data: settings } = await admin
     .from("portal_settings")
     .select(
-      "published_business_name, published_support_phone, published, published_welcome_title, published_welcome_message, published_background_colour, published_button_colour, published_show_packages",
+      "published_business_name, published_support_phone, published, published_welcome_title, published_welcome_message, published_background_colour, published_button_colour, published_show_packages, published_theme_id, published_brand_mark, published_eyebrow_text, published_announcement_text, published_footer_note",
     )
     .eq("account_id", account.id)
     .maybeSingle();
@@ -79,29 +83,39 @@ export default async function GuestPortalPage({
 
   let connection: GuestConnection | null = null;
   try {
-    const requestHeaders = await headers();
-    const forwarded =
-      process.env.VERCEL === "1"
-        ? (requestHeaders.get("x-vercel-forwarded-for") ?? requestHeaders.get("x-forwarded-for"))
-        : requestHeaders.get("x-forwarded-for");
-    const peer = forwarded?.split(",")[0]?.trim() ?? null;
-    const { data: aps } = await admin
-      .from("access_points")
-      .select("controller_site_id,controller_mac,ssid_name")
-      .is("removed_at", null)
-      .eq("account_id", account.id)
-      .eq("status", "connected")
-      .not("portal_applied_at", "is", null);
-    const verified = (aps ?? []).flatMap((ap) =>
-      ap.controller_site_id !== null && ap.controller_mac !== null
-        ? [{ siteId: ap.controller_site_id, apMac: ap.controller_mac, ssidName: ap.ssid_name }]
-        : [],
-    );
-    const api = new OmadaApi();
-    const context = await resolveControllerPortalContext(query, peer, verified, (site) =>
-      api.clients(site),
-    );
-    if (context !== null) connection = issueGuestConnection(portalId, context);
+    const onVercel = process.env.VERCEL === "1" || process.env.VERCEL_ENV !== undefined;
+    const redirect = onVercel ? parseOmadaPortalQuery(query) : null;
+    if (!onVercel || redirect !== null) {
+      const requestHeaders = await headers();
+      const peer = onVercel
+        ? null
+        : (requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null);
+      let apQuery = admin
+        .from("access_points")
+        .select("controller_site_id,controller_mac,ssid_name")
+        .is("removed_at", null)
+        .eq("account_id", account.id)
+        .eq("status", "connected")
+        .not("portal_applied_at", "is", null);
+      if (redirect !== null)
+        apQuery = apQuery
+          .eq("controller_site_id", redirect.siteId)
+          .eq("controller_mac", redirect.apMac)
+          .eq("ssid_name", redirect.ssidName);
+      const { data: aps } = await apQuery.limit(onVercel ? 2 : 100);
+      if (!onVercel || aps?.length === 1) {
+        const verified = (aps ?? []).flatMap((ap) =>
+          ap.controller_site_id !== null && ap.controller_mac !== null
+            ? [{ siteId: ap.controller_site_id, apMac: ap.controller_mac, ssidName: ap.ssid_name }]
+            : [],
+        );
+        const api = new OmadaApi();
+        const context = await resolveControllerPortalContext(query, peer, verified, (site) =>
+          api.clients(site),
+        );
+        if (context !== null) connection = issueGuestConnection(portalId, context);
+      }
+    }
   } catch {
     /* Forms remain usable for browsing; activation still requires controller context. */
   }
@@ -115,6 +129,13 @@ export default async function GuestPortalPage({
       message={settings.published_welcome_message}
       backgroundColour={settings.published_background_colour}
       buttonColour={settings.published_button_colour}
+      themeId={
+        isPortalThemeId(settings.published_theme_id) ? settings.published_theme_id : "hearth"
+      }
+      brandMark={settings.published_brand_mark ?? "WiFi"}
+      eyebrowText={settings.published_eyebrow_text ?? "Connect with us"}
+      announcementText={settings.published_announcement_text ?? ""}
+      footerNote={settings.published_footer_note ?? ""}
       showPackages={settings.published_show_packages}
       packages={packageResult?.data ?? []}
       connection={connection}

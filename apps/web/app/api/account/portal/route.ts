@@ -1,5 +1,6 @@
 import { getOwnerContext, record, stringValue } from "@/lib/account/owner";
 import { normalizeTanzaniaPhone } from "@/lib/auth/phone";
+import { isPortalThemeId } from "@/lib/portal-themes";
 import { isMissingSchemaObject } from "@/lib/supabase/schema-errors";
 
 const COLOUR = /^#[0-9a-f]{6}$/i;
@@ -17,6 +18,11 @@ export async function PATCH(request: Request) {
   const message = stringValue(body?.welcomeMessage);
   const background = stringValue(body?.backgroundColour);
   const button = stringValue(body?.buttonColour);
+  const themeId = stringValue(body?.themeId);
+  const brandMark = stringValue(body?.brandMark);
+  const eyebrowText = stringValue(body?.eyebrowText);
+  const announcementText = stringValue(body?.announcementText);
+  const footerNote = stringValue(body?.footerNote);
   const showPackages = body?.showPackages;
   const action = body?.action;
   if (
@@ -33,13 +39,23 @@ export async function PATCH(request: Request) {
     !COLOUR.test(background) ||
     button === null ||
     !COLOUR.test(button) ||
+    !isPortalThemeId(themeId) ||
+    brandMark === null ||
+    brandMark.length < 1 ||
+    brandMark.length > 8 ||
+    eyebrowText === null ||
+    eyebrowText.length > 48 ||
+    announcementText === null ||
+    announcementText.length > 120 ||
+    footerNote === null ||
+    footerNote.length > 160 ||
     typeof showPackages !== "boolean" ||
     (action !== "save" && action !== "publish" && action !== "unpublish")
   ) {
-    return Response.json({ error: "Check the portal text and colours." }, { status: 400 });
+    return Response.json({ error: "Check the portal theme, text and colours." }, { status: 400 });
   }
 
-  const { data, error } = await owner.supabase.rpc("save_owner_portal", {
+  const { data, error } = await owner.supabase.rpc("save_owner_portal_v2", {
     target_account_id: owner.accountId,
     target_business_name: businessName,
     target_support_phone: supportPhone,
@@ -49,6 +65,11 @@ export async function PATCH(request: Request) {
     target_button_colour: button,
     target_show_packages: showPackages,
     target_action: action,
+    target_theme_id: themeId,
+    target_brand_mark: brandMark,
+    target_eyebrow_text: eyebrowText,
+    target_announcement_text: announcementText,
+    target_footer_note: footerNote,
   });
   if (error !== null && isMissingSchemaObject(error)) {
     return Response.json(

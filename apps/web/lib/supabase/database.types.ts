@@ -1,3 +1,5 @@
+import type { PortalThemeId } from "@/lib/portal-themes";
+
 type AccountMembershipStatus = "active" | "removed";
 type AccountRole = "owner" | "voucher_agent";
 type PackageStatus = "active" | "paused";
@@ -32,12 +34,22 @@ type PortalSettingsRow = {
   published_business_name: string | null;
   published_support_phone: string | null;
   account_id: string;
+  theme_id: PortalThemeId;
+  brand_mark: string;
+  eyebrow_text: string;
+  announcement_text: string;
+  footer_note: string;
   welcome_title: string;
   welcome_message: string;
   background_colour: string;
   button_colour: string;
   show_packages: boolean;
   published_welcome_title: string | null;
+  published_theme_id: PortalThemeId | null;
+  published_brand_mark: string | null;
+  published_eyebrow_text: string | null;
+  published_announcement_text: string | null;
+  published_footer_note: string | null;
   published_welcome_message: string | null;
   published_background_colour: string | null;
   published_button_colour: string | null;
@@ -671,6 +683,25 @@ export type Database = {
           target_button_colour: string;
           target_show_packages: boolean;
           target_action: "save" | "publish" | "unpublish";
+        };
+        Returns: boolean;
+      };
+      save_owner_portal_v2: {
+        Args: {
+          target_account_id: string;
+          target_business_name: string;
+          target_support_phone: string | null;
+          target_welcome_title: string;
+          target_welcome_message: string;
+          target_background_colour: string;
+          target_button_colour: string;
+          target_show_packages: boolean;
+          target_action: "save" | "publish" | "unpublish";
+          target_theme_id: PortalThemeId;
+          target_brand_mark: string;
+          target_eyebrow_text: string;
+          target_announcement_text: string;
+          target_footer_note: string;
         };
         Returns: boolean;
       };

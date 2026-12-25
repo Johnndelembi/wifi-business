@@ -47,3 +47,4 @@ grows without changing direction; its status line says when. Number records sequ
 | [0031](0031-package-expiry-and-owner-bindings.md) | Remaining-duration grants, confirmed cutoff and explicit owner device bindings | accepted |
 | [0032](0032-public-omada-controller.md) | Persistent public controller, trusted IP HTTPS and preserved instance identity | accepted |
 | [0033](0033-owner-access-point-removal.md) | Owner-confirmed AP removal preserves history and blocks further activations | accepted |
+| [0034](0034-branded-captive-portal-themes.md) | Bundled guest themes, owner draft/publish snapshots and automatic device lookup | accepted |
