@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     !/^[0-9]{6}$/.test(code) ||
     offset < 0 ||
     offset > 1_000_000 ||
-    !["", "unused", "redeeming", "used"].includes(status)
+    !["", "unused", "redeeming", "used", "void"].includes(status)
   )
     return Response.json({ error: "Enter a six-digit voucher code." }, { status: 400 });
   try {

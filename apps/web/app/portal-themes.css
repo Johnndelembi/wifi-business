@@ -278,6 +278,24 @@
 .portal-preview-caption {
   margin-top: 9px;
 }
+.portal-preview-offer-toggle {
+  width: 100%;
+  min-height: 40px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.portal-preview-offer-toggle:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
 .portal-phone {
   height: min(690px, 78dvh);
   min-height: 520px;
@@ -1090,4 +1108,94 @@
   .portal-theme-choice {
     transition: none;
   }
+}
+
+/* Compact, dismissible offer near the top of the guest page. */
+.public-free-time-offer {
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid var(--portal-line);
+  border-left: 4px solid var(--portal-accent);
+  border-radius: 12px;
+  background: var(--portal-soft);
+  color: var(--portal-ink);
+  box-shadow: 0 8px 22px rgb(5 16 25 / 9%);
+  animation: free-time-offer-in 180ms ease-out;
+}
+.public-free-time-eyebrow {
+  margin: 0;
+  color: var(--portal-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.public-free-time-offer h2 {
+  margin: 4px 0 5px;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.public-free-time-offer > p:not(.public-free-time-eyebrow) {
+  margin: 0;
+  color: var(--portal-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.public-free-time-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 11px;
+}
+.public-portal-shell[data-portal-theme] .public-free-time-actions .btn {
+  min-height: 40px;
+  flex: 1 1 100px;
+  justify-content: center;
+  border: 1px solid var(--portal-line);
+  border-radius: var(--portal-button-radius);
+  background: var(--portal-secondary);
+  color: var(--portal-device-retry-ink);
+  font-size: 13px;
+}
+.public-portal-shell[data-portal-theme] .public-free-time-actions .btn.primary {
+  flex-grow: 2;
+  border-color: var(--portal-accent);
+  background: var(--portal-accent);
+  color: var(--portal-free-claim-ink);
+}
+.public-portal-shell[data-portal-theme] .public-free-time-actions .btn:focus-visible {
+  outline: 3px solid var(--portal-ink);
+  outline-offset: 2px;
+}
+@keyframes free-time-offer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-free-time-offer {
+    animation: none;
+  }
+}
+.public-portal-shell[data-portal-theme].portal-preview-stage .public-free-time-offer {
+  margin-bottom: 13px;
+  padding: 11px;
+}
+.public-portal-shell[data-portal-theme].portal-preview-stage .public-free-time-offer h2 {
+  font-size: 16px;
+}
+.public-portal-shell[data-portal-theme].portal-preview-stage
+  .public-free-time-offer
+  > p:not(.public-free-time-eyebrow) {
+  font-size: 11px;
+}
+.public-portal-shell[data-portal-theme].portal-preview-stage .public-free-time-actions .btn {
+  min-height: 38px;
+  padding: 7px 8px;
+  font-size: 11px;
 }

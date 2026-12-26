@@ -17,6 +17,20 @@ from the absolute access deadline. An offline observation never deletes access h
 the voucher or extends that deadline. The owner list polls automatically and follows pending
 manual refresh work until the completed snapshot is visible.
 
+The owner list shows ten sessions per page and keeps a compact status summary. Opening a session
+shows its stored IP and radio band, connection and entitlement details in a drawer. IP and band
+describe the activation context, not a continuously sampled current value. The week/month chart
+counts controller-confirmed access starts for the same device across seven or thirty Tanzania
+calendar days, including days with zero starts. It does not report packet counts, dwell time or
+traffic volume because those measurements are not stored. The owner-scoped detail route reads
+both the session view and its underlying context by account and session ID; no detail is loaded
+for another account.
+
+Connected Devices lists only sessions that have not expired. Exclude an explicit expired state and
+any elapsed access deadline from its first page, filtered pages and totals. Refresh at the visible
+deadline so the row leaves the list promptly. Retain expired session history for guest records and
+the device's access-start chart.
+
 Overview income combines gross successful live mobile-money payments with the snapshotted price
 of each used voucher, recognized on `used_at` when the controller confirms activation. Generated
 unused codes and reservations awaiting confirmation contribute nothing. Count each voucher once,
@@ -38,3 +52,4 @@ separation and Tanzania day/week boundaries. Verify the running owner list and o
 existing records without redeeming another voucher, disconnecting a guest or initiating a charge.
 
 Reference: [Omada RSSI measurement](https://support.omadanetworks.com/my/document/13257/).
+Radio ID mapping: [Omada external portal API](https://support.omadanetworks.com/cz/document/132060/).

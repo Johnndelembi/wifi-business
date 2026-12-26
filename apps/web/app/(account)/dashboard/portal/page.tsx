@@ -3,13 +3,13 @@ import { Head, Panel } from "@/components/ui/ui";
 import { getOwnerContext } from "@/lib/account/owner";
 import { guestPortalUrl } from "@/lib/network/portal-address.mjs";
 import { isMissingSchemaObject } from "@/lib/supabase/schema-errors";
-import { PortalEditor } from "./portal-editor";
+import { PortalWorkspace } from "./portal-workspace";
 
 export default async function PortalPage() {
   const owner = await getOwnerContext();
   if (owner === null) redirect("/dashboard/vouchers");
 
-  const [settingsResult, packagesResult, accountResult] = await Promise.all([
+  const [settingsResult, packagesResult, accountResult, freeTimeResult] = await Promise.all([
     owner.supabase
       .from("portal_settings")
       .select("*")
@@ -24,6 +24,13 @@ export default async function PortalPage() {
       .eq("status", "active")
       .order("price_tzs", { ascending: true }),
     owner.supabase.from("accounts").select("public_portal_id").eq("id", owner.accountId).single(),
+    owner.supabase
+      .from("free_time_settings")
+      .select(
+        "enabled,duration_minutes,audience,repeat_days,offer_eyebrow,offer_title,offer_description,claim_button_label,dismiss_button_label",
+      )
+      .eq("account_id", owner.accountId)
+      .maybeSingle(),
   ]);
   if (settingsResult.error || settingsResult.data === null || accountResult.data === null) {
     const schemaMissing =
@@ -56,8 +63,10 @@ export default async function PortalPage() {
           <p>Refresh the page and try again.</p>
         </Panel>
       ) : null}
-      <PortalEditor
+      <PortalWorkspace
         initialSettings={settingsResult.data}
+        initialFreeTime={freeTimeResult.data}
+        freeTimeInstalled={freeTimeResult.error === null}
         packages={packagesResult.data ?? []}
         publicUrl={publicUrl}
       />

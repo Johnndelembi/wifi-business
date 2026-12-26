@@ -49,3 +49,5 @@ grows without changing direction; its status line says when. Number records sequ
 | [0033](0033-owner-access-point-removal.md) | Owner-confirmed AP removal preserves history and blocks further activations | accepted |
 | [0034](0034-branded-captive-portal-themes.md) | Bundled guest themes, owner draft/publish snapshots and automatic device lookup | accepted |
 | [0035](0035-owner-logo-and-portal-composition.md) | Distinct guest layouts, private owner logos and editable portal composition | accepted |
+| [0036](0036-device-based-free-time-offers.md) | Owner-controlled device-based free WiFi time with atomic eligibility and controller confirmation | accepted locally |
+| [0037](0037-permanent-unused-voucher-deletion.md) | Deleting unused vouchers permanently voids their codes while preserving audit and uniqueness | accepted locally |

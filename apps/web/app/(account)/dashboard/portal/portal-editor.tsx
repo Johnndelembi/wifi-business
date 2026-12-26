@@ -2,11 +2,13 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, type FormEvent, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, useEffect, useRef, useState } from "react";
 import { PortalBrand } from "@/components/portal/portal-brand";
+import { FreeTimeOfferContent } from "@/components/portal/free-time-offer-content";
 import { Button, Field, Panel, Pill, useToast } from "@/components/ui/ui";
 import { formatDuration, formatTzs } from "@/lib/money";
-import { readableTextColour } from "@/lib/portal-colours";
+import { highContrastTextColour, readableTextColour } from "@/lib/portal-colours";
+import type { FreeTimeDraft } from "@/lib/portal-free-time";
 import {
   isPortalThemeId,
   PORTAL_THEMES,
@@ -33,10 +35,12 @@ async function responseError(response: Response) {
 
 export function PortalEditor({
   initialSettings,
+  freeTime,
   packages,
   publicUrl,
 }: {
   initialSettings: Settings;
+  freeTime: FreeTimeDraft;
   packages: Package[];
   publicUrl: string;
 }) {
@@ -92,12 +96,26 @@ export function PortalEditor({
     initialSettings.choose_another_package_label ?? "Choose another package",
   );
   const [previewMode, setPreviewMode] = useState<"voucher" | "buy">("voucher");
+  const [previewOfferOpen, setPreviewOfferOpen] = useState(freeTime.enabled);
+  const [previewOfferClaimed, setPreviewOfferClaimed] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const previewOfferButton = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const toast = useToast();
+
+  useEffect(() => {
+    setPreviewOfferOpen(freeTime.enabled);
+    setPreviewOfferClaimed(false);
+  }, [freeTime.enabled]);
+
+  function closeOfferPreview() {
+    setPreviewOfferOpen(false);
+    setPreviewOfferClaimed(false);
+    previewOfferButton.current?.focus();
+  }
 
   async function save(action: "save" | "publish" | "unpublish") {
     if (busy || logoBusy || (action !== "unpublish" && !formRef.current?.reportValidity())) return;
@@ -258,12 +276,20 @@ export function PortalEditor({
     }
   }
 
+  const previewMinutes =
+    Number.isInteger(freeTime.durationMinutes) &&
+    freeTime.durationMinutes >= 1 &&
+    freeTime.durationMinutes <= 10080
+      ? freeTime.durationMinutes
+      : 30;
   const previewStyle = {
     "--portal-bg": background,
     "--portal-accent": button,
     "--portal-accent-ink": buttonTextColour,
     "--portal-secondary": secondaryButtonColour,
     "--portal-secondary-ink": secondaryButtonTextColour,
+    "--portal-device-retry-ink": highContrastTextColour(secondaryButtonColour),
+    "--portal-free-claim-ink": highContrastTextColour(button),
   } as CSSProperties;
   const previewPackages = packages.filter((item) => item.status === "active").slice(0, 2);
   return (
@@ -702,6 +728,18 @@ export function PortalEditor({
               <h2>Phone preview</h2>
               <small>Your draft updates as you edit.</small>
             </div>
+            <button
+              className="portal-preview-offer-toggle"
+              type="button"
+              ref={previewOfferButton}
+              aria-pressed={previewOfferOpen}
+              onClick={() => {
+                setPreviewOfferOpen(!previewOfferOpen);
+                setPreviewOfferClaimed(false);
+              }}
+            >
+              {previewOfferOpen ? "Hide free-time offer" : "Show free-time offer"}
+            </button>
             <div className="portal-phone">
               <div className="portal-phone-chrome">Guest WiFi</div>
               <div
@@ -714,6 +752,34 @@ export function PortalEditor({
                 style={previewStyle}
               >
                 <div className="public-portal-card">
+                  {previewOfferOpen ? (
+                    <section
+                      className="public-free-time-offer portal-preview-free-time-offer"
+                      aria-labelledby="free-time-title"
+                    >
+                      <FreeTimeOfferContent
+                        minutes={previewMinutes}
+                        copy={freeTime.copy}
+                        busy={false}
+                        error=""
+                        onClaim={() => {
+                          setPreviewOfferOpen(false);
+                          setPreviewOfferClaimed(true);
+                        }}
+                        onDismiss={closeOfferPreview}
+                      />
+                    </section>
+                  ) : null}
+                  {previewOfferClaimed ? (
+                    <section
+                      className="public-payment-state portal-preview-free-time-status"
+                      role="status"
+                    >
+                      <Pill kind="wait">Connecting</Pill>
+                      <h2>Connecting to WiFi…</h2>
+                      <p>Your free time is reserved. Waiting for controller confirmation.</p>
+                    </section>
+                  ) : null}
                   <PortalBrand
                     accountName={businessName}
                     announcementText={announcementText}
@@ -780,7 +846,8 @@ export function PortalEditor({
               </div>
             </div>
             <p className="portal-preview-caption">
-              Preview only. Test payments and vouchers on the published page.
+              Preview only. Claim shows the connecting step without granting access. Guests can
+              dismiss the offer or continue below after device identification.
             </p>
           </aside>
         </div>

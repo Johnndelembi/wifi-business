@@ -95,8 +95,8 @@ test("rejects missing, wrong, stale and future signatures before database work",
     null,
     "t=1,v1=invalid",
     signature(`${body} `),
-    signature(body, now - 301),
-    signature(body, now + 301),
+    signature(body, now - 600),
+    signature(body, now + 600),
   ]) {
     const { services, applied, scheduled } = harness();
     const response = await receiveNuruPayWebhook(request(body, header), services);

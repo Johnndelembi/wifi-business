@@ -113,9 +113,35 @@ type GuestDeviceSessionRow = {
   controller_seen_at: string | null;
   controller_rssi_dbm: number | null;
   controller_last_seen_at: string | null;
-  access_method: "payment" | "voucher" | "binding";
+  access_method: "payment" | "voucher" | "binding" | "free_time";
   access_expires_at: string | null;
   created_at: string;
+};
+
+type FreeTimeSettingsRow = {
+  account_id: string;
+  enabled: boolean;
+  duration_minutes: number;
+  audience: "new_only" | "every_24_hours" | "returning_after_days";
+  repeat_days: number;
+  offer_eyebrow: string;
+  offer_title: string;
+  offer_description: string;
+  claim_button_label: string;
+  dismiss_button_label: string;
+  updated_at: string;
+};
+
+type FreeTimeClaimRow = {
+  id: string;
+  account_id: string;
+  device_session_id: string;
+  device_mac: string;
+  site_id: string;
+  duration_minutes_snapshot: number;
+  speed_limit_mbps_snapshot: number | null;
+  data_limit_mb_snapshot: number | null;
+  claimed_at: string;
 };
 
 type PaymentRow = {
@@ -193,6 +219,7 @@ type AccessPointRow = {
 type DeviceAccessAuthorizationRow = {
   controller_cutoff_confirmed_at: string | null;
   binding_id: string | null;
+  free_time_claim_id: string | null;
   revocation_requested_at: string | null;
   revocation_reason: "expired" | "owner" | null;
   revocation_attempted_at: string | null;
@@ -224,10 +251,12 @@ type VoucherRow = {
   price_tzs_snapshot: number;
   speed_limit_mbps_snapshot: number | null;
   data_limit_mb_snapshot: number | null;
-  status: "unused" | "redeeming" | "used";
+  status: "unused" | "redeeming" | "used" | "void";
   device_session_id: string | null;
   redeemed_at: string | null;
   used_at: string | null;
+  voided_at: string | null;
+  voided_by: string | null;
   created_at: string;
 };
 type BatchRow = {
@@ -251,7 +280,7 @@ type DeviceSessionView = {
   access_point_reference: string | null;
   omada_site_id: string | null;
   omada_ssid_name: string | null;
-  access_method: "payment" | "voucher" | "binding";
+  access_method: "payment" | "voucher" | "binding" | "free_time";
   state: string;
   created_at: string;
   controller_confirmed_at: string | null;
@@ -418,6 +447,16 @@ export type Database = {
         Partial<PortalSettingsRow>,
         Partial<PortalSettingsRow>
       >;
+      free_time_settings: TableDefinition<
+        FreeTimeSettingsRow,
+        Partial<FreeTimeSettingsRow>,
+        Partial<FreeTimeSettingsRow>
+      >;
+      free_time_claims: TableDefinition<
+        FreeTimeClaimRow,
+        Partial<FreeTimeClaimRow>,
+        Partial<FreeTimeClaimRow>
+      >;
       guest_device_sessions: TableDefinition<
         GuestDeviceSessionRow,
         Partial<GuestDeviceSessionRow>,
@@ -552,6 +591,31 @@ export type Database = {
       };
     };
     Functions: {
+      void_unused_voucher: { Args: { target_voucher_id: string }; Returns: boolean };
+      available_free_time: {
+        Args: {
+          target_account_id: string;
+          target_site_id: string;
+          target_client_mac: string;
+          target_ap_mac: string;
+          target_ssid_name: string;
+        };
+        Returns: number | null;
+      };
+      claim_free_time: {
+        Args: {
+          target_account_id: string;
+          target_token_hash: string;
+          target_client_mac: string;
+          target_ap_mac: string;
+          target_client_ip: string;
+          target_ssid_name: string;
+          target_radio_id: number;
+          target_site_id: string;
+          target_timestamp_ms: number;
+        };
+        Returns: string;
+      };
       remove_access_point: { Args: { target_access_point_id: string }; Returns: boolean };
       save_device_binding: {
         Args: {

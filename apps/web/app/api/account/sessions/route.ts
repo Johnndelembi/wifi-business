@@ -19,7 +19,6 @@ export async function GET(request: Request) {
       "offline",
       "unknown",
       "authorized",
-      "expired",
       "revocation_pending",
       "unauthenticated",
       "access_pending",
@@ -32,13 +31,15 @@ export async function GET(request: Request) {
     .from("account_device_sessions")
     .select("*", { count: "exact" })
     .eq("account_id", owner.accountId)
+    .neq("state", "expired")
+    .or(`access_expires_at.is.null,access_expires_at.gt.${new Date().toISOString()}`)
     .order("created_at", { ascending: false })
     .order("id");
   if (status === "online" || status === "offline" || status === "unknown")
     query = query.eq("state", "online").eq("connection_state", status);
   else if (status !== "") query = query.eq("state", status === "authorized" ? "online" : status);
   const [{ data, error, count }, pending] = await Promise.all([
-    query.range(offset, offset + 49),
+    query.range(offset, offset + 9),
     owner.supabase
       .from("network_operations")
       .select("id", { count: "exact", head: true })

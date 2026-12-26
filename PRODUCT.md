@@ -55,13 +55,23 @@ MFA is not required. See [ADR-0019](docs/engineering-decisions/0019-account-owne
     from Omada's redirect and live client list before redeeming a voucher or starting payment.
 11. Owners see fresh device signal in dBm, online/offline/unknown observations, activation and
     last-seen times. They can unauthenticate a device; controller cutoff is confirmed separately
-    from an elapsed deadline. Overview income includes each successfully used voucher once.
+    from an elapsed deadline. Connected Devices omits expired sessions while retaining history.
+    Overview income includes each successfully used voucher once.
 12. Owners save a device's MAC/IP, package and AP in Device binding, then deliberately authorize
     its package without payment. Saving grants nothing; live device verification and controller
     confirmation are required. Agents cannot bind devices. Manual bindings do not count as sales.
 13. Owners can remove an AP after confirming the action. Removed APs leave active lists and stop
     accepting activations. Existing guest cutoffs are requested and tracked, while voucher,
     transaction, session and binding history stays available. Removal does not factory-reset an AP.
+14. Owners can turn a complimentary WiFi time offer on or off, set its duration and choose new
+    devices only, all devices every 24 hours, or returning devices after a chosen number of days.
+    Guests see a small, editable claim-or-dismiss offer at the top of the portal only after controller
+    device identification and eligibility; voucher and package choices remain usable.
+    The claim uses device identity, reserves access atomically and reports online only after
+    controller confirmation. Free claims are not payments or voucher sales (ADR-0036).
+15. On My Vouchers, an owner can delete any unused account voucher and an agent can delete only
+    an unused voucher they issued. Deletion permanently voids the code, preserves its digest and
+    audit row, and cannot affect a connecting or used voucher (ADR-0037).
 
 ## Current build status
 
@@ -71,6 +81,9 @@ transaction search/export, confirmed-session/guest history, portal draft/publish
 webhooks. Controller jobs create account sites and site-scoped operators, discover serial/optional
 MAC registrations, authenticate direct Inform adoption, verify account-site identity, configure the
 guest SSID/portal, refresh clients and manage compatible firmware.
+Connected-device pagination/detail, complimentary time offers and unused-voucher deletion are
+implemented, with authenticated visual review and live AP acceptance pending. The owner approved
+applying the free-time and voucher-deletion schema to hosted Supabase on 26 December 2026.
 
 The local API connection, guest SSID/portal readback and Hotspot Operator login were verified on
 Omada 6.3.0.112 using temporary fixtures without changing the AP. The pilot EAP110-Outdoor EU V3.20

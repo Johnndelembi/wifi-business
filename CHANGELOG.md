@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- My Vouchers now places Delete beside unused codes. Owner and agent scope is enforced in an
+  atomic database function; deletion permanently voids the code while retaining the digest and
+  audit record. Deleted codes are hidden by default and available under a Deleted filter. A
+  concurrent redemption/deletion test confirms one outcome. Hosted schema was applied at the
+  owner's request; live acceptance is pending.
+- Added owner-controlled complimentary WiFi time with a duration and new-only, every-24-hours or
+  returning-after-days audiences. Eligible controller-identified guests can dismiss or claim an
+  offer at the top of the portal without blocking other access choices. Owners can edit its small
+  heading, duration title, message and claim/dismiss button labels with a live phone preview. A
+  preview claim demonstrates the connecting step. Real claims reserve a separate
+  free entitlement atomically, remain pending until controller confirmation and never count as
+  payment or voucher income. Hosted schema was applied at the owner's request; live acceptance is
+  pending.
+- Connected devices now shows ten sessions per page with numbered navigation and a short status
+  list. Expired states and elapsed access deadlines are removed from every list page and filter;
+  recorded history remains available for charts. An owner-only sliding detail panel shows the
+  stored IP address, WiFi radio band, AP,
+  package, signal, activation/expiry and cutoff information. A week/month chart counts that
+  device's controller-confirmed access starts in Tanzania calendar days; it does not imply
+  continuous traffic telemetry.
 - Fixed guest lookup for partial or old Omada redirects and accounts with multiple APs while
   preserving unique active-client, account-site, AP and SSID matching. Failed checks now finish
   with actionable guidance sooner. When a deployed scheduler shares the controller, local dev

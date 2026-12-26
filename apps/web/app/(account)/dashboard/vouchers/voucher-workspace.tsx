@@ -26,11 +26,15 @@ function vouchers(value: unknown): Voucher[] | null {
       typeof v.packageName !== "string" ||
       typeof v.durationMinutes !== "number" ||
       typeof v.priceTzs !== "number" ||
-      (v.status !== "unused" && v.status !== "redeeming" && v.status !== "used") ||
+      (v.status !== "unused" &&
+        v.status !== "redeeming" &&
+        v.status !== "used" &&
+        v.status !== "void") ||
       typeof v.issuedBy !== "string" ||
       typeof v.createdAt !== "string" ||
       (v.usedAt !== null && typeof v.usedAt !== "string") ||
-      (v.deviceSessionId !== null && typeof v.deviceSessionId !== "string")
+      (v.deviceSessionId !== null && typeof v.deviceSessionId !== "string") ||
+      (v.voidedAt !== null && typeof v.voidedAt !== "string")
     )
       return null;
     result.push({
@@ -45,6 +49,7 @@ function vouchers(value: unknown): Voucher[] | null {
       createdAt: v.createdAt,
       usedAt: v.usedAt,
       deviceSessionId: v.deviceSessionId,
+      voidedAt: v.voidedAt,
     });
   }
   return result;
@@ -116,11 +121,34 @@ export function VoucherWorkspace({
     setBusy(false);
     if (response === null || !response.ok || result === null) {
       setError(typeof body?.error === "string" ? body.error : "Could not load vouchers.");
-      return;
+      return null;
     }
     setItems(result);
     setOffset(nextOffset);
     setHasMore(body?.hasMore === true);
+    return result;
+  }
+  async function deleteVoucher(id: string) {
+    if (
+      busy ||
+      !window.confirm(
+        "Delete this unused voucher? Its code will stop working everywhere. This cannot be undone.",
+      )
+    )
+      return;
+    setBusy(true);
+    setError("");
+    const response = await fetch(`/api/account/vouchers/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }).catch(() => null);
+    const body = response === null ? null : record(await response.json().catch(() => null));
+    setBusy(false);
+    if (response === null || !response.ok) {
+      setError(typeof body?.error === "string" ? body.error : "Could not delete this voucher.");
+      return;
+    }
+    const refreshed = await load(offset);
+    if (refreshed?.length === 0 && offset > 0) await load(Math.max(0, offset - 50));
   }
   async function copyCodes() {
     try {
@@ -253,6 +281,7 @@ export function VoucherWorkspace({
           <option value="unused">Unused</option>
           <option value="redeeming">Connecting</option>
           <option value="used">Used</option>
+          <option value="void">Deleted</option>
         </select>
         <Button busy={busy} type="submit">
           Apply filters
@@ -281,9 +310,14 @@ export function VoucherWorkspace({
           rows={items.map((v) => ({
             key: v.id,
             cells: [
-              <strong className="voucher-code" key="code">
-                {v.code}
-              </strong>,
+              <span className="voucher-code-actions" key="code">
+                <strong className="voucher-code">{v.code}</strong>
+                {v.status === "unused" ? (
+                  <Button kind="danger" disabled={busy} onClick={() => void deleteVoucher(v.id)}>
+                    Delete
+                  </Button>
+                ) : null}
+              </span>,
               <span key="package">
                 {v.packageName}
                 <small className="sub block">{formatDuration(v.durationMinutes)}</small>
@@ -291,12 +325,22 @@ export function VoucherWorkspace({
               formatTzs(v.priceTzs),
               v.issuedBy,
               formatDateTime(v.createdAt),
-              <Pill
-                key="status"
-                kind={v.status === "used" ? "ok" : v.status === "redeeming" ? "wait" : "neutral"}
-              >
-                {v.status === "redeeming" ? "Connecting" : v.status === "used" ? "Used" : "Unused"}
-              </Pill>,
+              <span key="status">
+                <Pill
+                  kind={v.status === "used" ? "ok" : v.status === "redeeming" ? "wait" : "neutral"}
+                >
+                  {v.status === "redeeming"
+                    ? "Connecting"
+                    : v.status === "used"
+                      ? "Used"
+                      : v.status === "void"
+                        ? "Deleted"
+                        : "Unused"}
+                </Pill>
+                {v.voidedAt ? (
+                  <small className="sub block">{formatDateTime(v.voidedAt)}</small>
+                ) : null}
+              </span>,
             ],
           }))}
         />
@@ -308,7 +352,9 @@ export function VoucherWorkspace({
         <Button disabled={busy || !hasMore} onClick={() => void load(offset + 50)}>
           Next
         </Button>
-        <span className="note">Used codes stay used after access expires.</span>
+        <span className="note">
+          Used and deleted codes cannot be reused. Deleted codes are under the Deleted filter.
+        </span>
       </div>
     </Panel>
   );

@@ -45,7 +45,9 @@ export async function authorizeGuestSession(deviceSessionId: string) {
   }
   const { data: authorization } = await admin
     .from("device_access_authorizations")
-    .select("id, account_id, status, payment_id, voucher_id, binding_id, revocation_requested_at")
+    .select(
+      "id, account_id, status, payment_id, voucher_id, binding_id, free_time_claim_id, revocation_requested_at",
+    )
     .eq("device_session_id", deviceSessionId)
     .maybeSingle();
   if (
@@ -115,15 +117,23 @@ export async function authorizeGuestSession(deviceSessionId: string) {
             .eq("device_session_id", deviceSessionId)
             .not("approved_at", "is", null)
             .maybeSingle()
-        : await admin
-            .from("payments")
-            .select("speed_limit_mbps_snapshot, data_limit_mb_snapshot")
-            .eq("id", authorization.payment_id ?? "")
-            .eq("account_id", authorization.account_id)
-            .eq("status", "succeeded")
-            .maybeSingle();
+        : authorization.free_time_claim_id !== null
+          ? await admin
+              .from("free_time_claims")
+              .select("speed_limit_mbps_snapshot, data_limit_mb_snapshot")
+              .eq("id", authorization.free_time_claim_id)
+              .eq("account_id", authorization.account_id)
+              .eq("device_session_id", deviceSessionId)
+              .maybeSingle()
+          : await admin
+              .from("payments")
+              .select("speed_limit_mbps_snapshot, data_limit_mb_snapshot")
+              .eq("id", authorization.payment_id ?? "")
+              .eq("account_id", authorization.account_id)
+              .eq("status", "succeeded")
+              .maybeSingle();
   if (entitlement.data === null) return false;
-  if (authorization.binding_id !== null) {
+  if (authorization.binding_id !== null || authorization.free_time_claim_id !== null) {
     try {
       const api = new OmadaApi();
       const live = await resolveControllerPortalContext(
@@ -132,7 +142,24 @@ export async function authorizeGuestSession(deviceSessionId: string) {
         [{ siteId: context.siteId, apMac: context.apMac, ssidName: context.ssidName }],
         (site) => api.clients(site),
       );
-      if (live === null || live.clientIp !== context.clientIp) return false;
+      if (
+        live === null ||
+        (authorization.binding_id !== null && live.clientIp !== context.clientIp)
+      )
+        return false;
+      if (authorization.free_time_claim_id !== null) {
+        const { error: updateError } = await admin
+          .from("guest_device_sessions")
+          .update({
+            omada_client_ip: live.clientIp,
+            omada_radio_id: live.radioId,
+            omada_timestamp_ms: live.timestampMs,
+          })
+          .eq("id", deviceSessionId)
+          .eq("account_id", authorization.account_id);
+        if (updateError) return false;
+        context.clientIp = live.clientIp;
+      }
       context.radioId = live.radioId;
       context.timestampMs = live.timestampMs;
     } catch {

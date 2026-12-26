@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     !Number.isSafeInteger(offset) ||
     offset < 0 ||
     offset > 1_000_000 ||
-    !["", "unused", "redeeming", "used"].includes(status) ||
+    !["", "unused", "redeeming", "used", "void"].includes(status) ||
     (batchId !== null && !UUID.test(batchId))
   ) {
     return Response.json({ error: "Invalid voucher filters." }, { status: 400 });

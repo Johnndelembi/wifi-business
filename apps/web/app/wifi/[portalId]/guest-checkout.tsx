@@ -9,6 +9,7 @@ import { highContrastTextColour } from "@/lib/portal-colours";
 import type { PortalThemeId } from "@/lib/portal-themes";
 import type { Database } from "@/lib/supabase/database.types";
 import { GuestVoucher } from "./guest-voucher";
+import { GuestFreeTime } from "./guest-free-time";
 
 type Package = Database["public"]["Tables"]["voucher_packages"]["Row"];
 type GuestStatus =
@@ -123,6 +124,7 @@ export function GuestCheckout({
   const [status, setStatus] = useState<GuestStatus | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [freeTimeClaimed, setFreeTimeClaimed] = useState(false);
   const [statusDetails, setStatusDetails] = useState<{
     amountTzs: number;
     packageName: string;
@@ -135,6 +137,7 @@ export function GuestCheckout({
     "--portal-secondary": secondaryButtonColour,
     "--portal-secondary-ink": secondaryButtonTextColour,
     "--portal-device-retry-ink": highContrastTextColour(secondaryButtonColour),
+    "--portal-free-claim-ink": highContrastTextColour(buttonColour),
   } as CSSProperties;
 
   useEffect(() => {
@@ -319,6 +322,14 @@ export function GuestCheckout({
       style={portalStyle}
     >
       <section className="public-portal-card" aria-labelledby="guest-portal-title">
+        {deviceReady ? (
+          <GuestFreeTime
+            key={activeConnection.storageKey}
+            portalId={portalId}
+            connection={activeConnection}
+            onClaimedChange={setFreeTimeClaimed}
+          />
+        ) : null}
         <PortalBrand
           accountName={accountName}
           announcementText={announcementText}
@@ -330,7 +341,7 @@ export function GuestCheckout({
           title={title}
         />
 
-        {deviceReady ? (
+        {deviceReady && !freeTimeClaimed ? (
           <fieldset className="portal-access-tabs" aria-label="Choose how to connect">
             <Button aria-pressed={mode === "voucher"} onClick={() => setMode("voucher")}>
               {voucherTabLabel}
@@ -360,7 +371,7 @@ export function GuestCheckout({
             </Button>
           </>
         ) : null}
-        {deviceReady ? (
+        {deviceReady && !freeTimeClaimed ? (
           <div hidden={mode !== "voucher"}>
             <GuestVoucher
               portalId={portalId}
@@ -372,7 +383,7 @@ export function GuestCheckout({
             />
           </div>
         ) : null}
-        {!deviceReady || mode !== "buy" ? null : !showPackages ? (
+        {!deviceReady || freeTimeClaimed || mode !== "buy" ? null : !showPackages ? (
           <div className="public-payment-state">
             <p>Ask the WiFi owner for a voucher to connect.</p>
           </div>

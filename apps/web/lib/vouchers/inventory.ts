@@ -10,10 +10,11 @@ export type Voucher = {
   packageName: string;
   durationMinutes: number;
   priceTzs: number;
-  status: "unused" | "redeeming" | "used";
+  status: "unused" | "redeeming" | "used" | "void";
   issuedBy: string;
   createdAt: string;
   usedAt: string | null;
+  voidedAt: string | null;
   deviceSessionId: string | null;
 };
 
@@ -29,8 +30,14 @@ export async function voucherInventory(
     .order("created_at", { ascending: false })
     .order("id");
   if (member.role === "voucher_agent") query = query.eq("created_by", member.userId);
-  if (options.status === "unused" || options.status === "redeeming" || options.status === "used")
+  if (
+    options.status === "unused" ||
+    options.status === "redeeming" ||
+    options.status === "used" ||
+    options.status === "void"
+  )
     query = query.eq("status", options.status);
+  else if (options.digest === null) query = query.neq("status", "void");
   if (options.batchId !== null) query = query.eq("batch_id", options.batchId);
   if (options.digest !== null) query = query.eq("code_digest", options.digest);
   const { data, error, count } = await query.range(options.offset, options.offset + 49);
@@ -50,6 +57,7 @@ export async function voucherInventory(
     issuedBy: names?.find((p) => p.id === v.created_by)?.full_name ?? "Account staff",
     createdAt: v.created_at,
     usedAt: v.used_at,
+    voidedAt: v.voided_at,
     deviceSessionId: v.device_session_id,
   }));
   return {

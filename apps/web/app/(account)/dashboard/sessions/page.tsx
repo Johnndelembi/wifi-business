@@ -9,20 +9,23 @@ export default async function SessionsPage() {
     .from("account_device_sessions")
     .select("*", { count: "exact" })
     .eq("account_id", owner.accountId)
+    .neq("state", "expired")
+    .or(`access_expires_at.is.null,access_expires_at.gt.${new Date().toISOString()}`)
     .order("created_at", { ascending: false })
     .order("id")
-    .limit(50);
+    .limit(10);
   return (
     <>
       <Head
         title="Connected devices"
-        sub="Controller-confirmed access and package expiry for your guests."
+        sub="Current guest sessions and controller status. Expired access leaves this list."
       />
       <ActivityTable
         kind="sessions"
         initial={data ?? []}
         initialError={error ? "Could not load device sessions." : ""}
-        initialHasMore={(count ?? 0) > 50}
+        initialHasMore={(count ?? 0) > 10}
+        initialTotal={count ?? 0}
       />
     </>
   );
