@@ -18,8 +18,8 @@ Omada's redirect may arrive before its controller client list reflects the devic
 controller-verified lookup for a bounded period in the guest browser. Redirect MAC/IP values are
 hints, never ownership proof; issue a sealed connection ticket only after exact account/site/AP/SSID
 and live-client matching. Until that ticket is ready, show the identification status without voucher
-or package actions. If the controller cannot identify the device, show a passive explanation without
-a manual connection button.
+or package actions. Let guests request a fresh controller lookup from the same page while checking
+or after the bounded automatic lookup ends. The retry never grants access without a verified match.
 
 ## Consequences
 

@@ -489,6 +489,27 @@
   font-size: 13px;
   line-height: 1.4;
 }
+.public-portal-shell[data-portal-theme] .public-portal-card > .portal-device-retry {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 14px;
+  padding: 10px 16px;
+  border: 1px solid var(--portal-ink);
+  border-radius: var(--portal-button-radius);
+  background: var(--portal-secondary);
+  color: var(--portal-device-retry-ink);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: normal;
+}
+.public-portal-shell[data-portal-theme] .public-portal-card > .portal-device-retry:hover {
+  background: var(--portal-secondary);
+}
+.public-portal-shell[data-portal-theme] .public-portal-card > .portal-device-retry:focus-visible {
+  outline: 3px solid var(--portal-ink);
+  outline-offset: 3px;
+}
 .portal-device-status::before {
   content: "";
   display: inline-block;

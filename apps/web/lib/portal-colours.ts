@@ -14,3 +14,9 @@ export function readableTextColour(background: string) {
   const darkContrast = (value + 0.05) / 0.05;
   return darkContrast >= lightContrast ? "#0D1B2A" : "#FFFFFF";
 }
+
+/** Black and white maximize label contrast for an owner-selected button fill. */
+export function highContrastTextColour(background: string) {
+  const value = luminance(background);
+  return (value + 0.05) / 0.05 >= 1.05 / (value + 0.05) ? "#000000" : "#FFFFFF";
+}

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseOmadaPortalQuery, resolveControllerPortalContext } from "./omada-portal-context.ts";
+import {
+  parseOmadaPortalHints,
+  parseOmadaPortalQuery,
+  resolveControllerPortalContext,
+} from "./omada-portal-context.ts";
 
 const now = 1_800_000_000_000;
 const query = {
@@ -51,13 +55,79 @@ test("recovers missing redirect parameters only from an exact live request-IP ma
     null,
   );
 });
-test("rejects expired, incomplete or contradictory supplied redirect details", async () => {
-  for (const bad of [
-    { ...query, t: "1" },
-    { ...query, clientIp: "192.0.2.250" },
-    { ...query, radioId: "1" },
-    { ...query, radioId: "invalid" },
+test("accepts incomplete redirects when every supplied identity hint matches the live client", async () => {
+  for (const hints of [
+    { clientMac: query.clientMac },
+    { clientMac: query.clientMac, site: query.site },
     { clientMac: query.clientMac, apMac: query.apMac },
+    { clientMac: query.clientMac, clientIp: query.clientIp, radioId: query.radioId },
+    { clientMac: query.clientMac, ssidName: query.ssidName, t: query.t },
+  ]) {
+    const context = await resolveControllerPortalContext(
+      hints,
+      null,
+      [ap],
+      async () => [client],
+      now,
+    );
+    assert.equal(context?.clientMac, "10:00:00:00:00:01");
+  }
+});
+test("uses current controller IP, radio and time after a redirect becomes stale", async () => {
+  const stale = {
+    ...query,
+    clientIp: "192.0.2.250",
+    radioId: "1",
+    t: "1",
+  };
+  const context = await resolveControllerPortalContext(
+    stale,
+    null,
+    [ap],
+    async () => [client],
+    now,
+  );
+  assert.equal(context?.clientIp, client.ip);
+  assert.equal(context?.radioId, client.radioId);
+  assert.equal(context?.timestampMs, now);
+  assert.equal(parseOmadaPortalQuery(stale, now), null);
+});
+test("malformed mutable redirect fields cannot block a live MAC match", async () => {
+  const context = await resolveControllerPortalContext(
+    { ...query, clientIp: "", radioId: "unknown", t: "invalid" },
+    null,
+    [ap],
+    async () => [client],
+    now,
+  );
+  assert.equal(context?.clientIp, client.ip);
+  assert.equal(context?.radioId, client.radioId);
+});
+test("blank optional redirect hints use the unique live controller client", async () => {
+  const context = await resolveControllerPortalContext(
+    { clientMac: query.clientMac, apMac: "", site: "", ssidName: "" },
+    null,
+    [ap],
+    async () => [client],
+    now,
+  );
+  assert.equal(context?.clientMac, "10:00:00:00:00:01");
+  const local = await resolveControllerPortalContext(
+    { clientMac: "", clientIp: "" },
+    client.ip,
+    [ap],
+    async () => [client],
+    now,
+  );
+  assert.equal(local?.clientMac, "10:00:00:00:00:01");
+});
+test("rejects malformed or contradictory supplied identity details", async () => {
+  for (const bad of [
+    { ...query, clientMac: "invalid" },
+    { clientMac: query.clientMac, apMac: "invalid" },
+    { clientMac: query.clientMac, site: "../other-site" },
+    { clientMac: query.clientMac, ssidName: "Another Guest" },
+    { clientMac: query.clientMac, ssidName: "x".repeat(33) },
   ]) {
     assert.equal(
       await resolveControllerPortalContext(bad, "203.0.113.1", [ap], async () => [client], now),
@@ -72,6 +142,18 @@ test("rejects expired, incomplete or contradictory supplied redirect details", a
     now,
   );
   assert.equal(current?.clientMac, "10:00:00:00:00:01");
+});
+test("an IP-only LAN fallback cannot override a contradictory supplied IP", async () => {
+  assert.equal(
+    await resolveControllerPortalContext(
+      { clientIp: "192.0.2.250", site: query.site },
+      client.ip,
+      [ap],
+      async () => [client],
+      now,
+    ),
+    null,
+  );
 });
 test("rejects inactive, malformed, foreign-AP and foreign-SSID controller clients", async () => {
   for (const change of [
@@ -129,6 +211,17 @@ test("rejects ambiguous IP matches across account sites and reads each candidate
   assert.equal(result, null);
   assert.deepEqual(sites, [ap.siteId, "second-site"]);
 });
+test("multiple account APs can still identify one exact live client", async () => {
+  const context = await resolveControllerPortalContext(
+    { clientMac: query.clientMac },
+    null,
+    [ap, { ...ap, apMac: "AA:00:00:00:00:03" }, { ...ap, siteId: "second-site" }],
+    async (siteId) => (siteId === ap.siteId ? [client] : []),
+    now,
+  );
+  assert.equal(context?.clientMac, "10:00:00:00:00:01");
+  assert.equal(context?.apMac, "AA:00:00:00:00:01");
+});
 
 test("a fresh Omada redirect can acquire its connection after the controller lists the client", async () => {
   let observations = 0;
@@ -145,9 +238,19 @@ test("a fresh Omada redirect can acquire its connection after the controller lis
   assert.equal(ready?.timestampMs, now + 2000);
 });
 
-test("public redirect preflight requires complete fresh hints before a controller lookup", async () => {
-  for (const hints of [{}, { clientMac: query.clientMac }, { ...query, t: "1" }]) {
-    assert.equal(parseOmadaPortalQuery(hints, now), null);
-  }
+test("public redirect preflight accepts valid partial or old MAC hints", () => {
+  assert.equal(parseOmadaPortalHints({})?.clientMac, null);
+  assert.equal(
+    parseOmadaPortalHints({ clientMac: query.clientMac })?.clientMac,
+    client.mac.replaceAll("-", ":"),
+  );
+  assert.equal(
+    parseOmadaPortalHints({ clientMac: "100000000001" })?.clientMac,
+    "10:00:00:00:00:01",
+  );
+  assert.equal(parseOmadaPortalQuery({ clientMac: query.clientMac }, now), null);
+  for (const bad of [{ clientMac: "invalid" }, { clientMac: query.clientMac, apMac: "invalid" }])
+    assert.equal(parseOmadaPortalHints(bad), null);
+  assert.ok(parseOmadaPortalHints({ ...query, clientIp: "", radioId: "9", t: "invalid" }));
   assert.ok(parseOmadaPortalQuery(query, now));
 });

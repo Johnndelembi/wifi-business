@@ -30,7 +30,9 @@ policy and restore it only after confirmation. Existing account leases and activ
 prevent overlapping changes; this reconciliation never starts adoption or extends guest access.
 
 The local dev launcher checks for LAN origin changes and restarts Next.js to refresh its explicit
-allowed development origins. Controller reconciliation then applies the current guest address.
+allowed development origins. Set `HASHINET_DEV_NETWORK_JOBS=0` locally while a deployed scheduler
+shares the database and controller. Omada has one external
+portal URL per SSID, so two environments must not reconcile it to different origins.
 The local controller publishes HTTP portal port 8088 and HTTPS portal port 8843 to the LAN;
 HTTPS administration on 8043 stays bound to loopback. Preserve controller volumes and adoption
 when changing published ports. Production requires stable controller routing, trusted HTTPS and

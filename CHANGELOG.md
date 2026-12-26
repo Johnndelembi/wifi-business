@@ -2,9 +2,15 @@
 
 ## Unreleased
 
+- Fixed guest lookup for partial or old Omada redirects and accounts with multiple APs while
+  preserving unique active-client, account-site, AP and SSID matching. Failed checks now finish
+  with actionable guidance sooner. When a deployed scheduler shares the controller, local dev
+  jobs can be disabled with `HASHINET_DEV_NETWORK_JOBS=0` to prevent alternating the external
+  portal between local and deployed addresses.
 - The captive portal now reveals voucher and package actions only after the controller identifies
-  the guest device. During identification it alternates English and Swahili status text;
-  unavailable devices see connection guidance without unusable forms.
+  the guest device. Guests can request another controller check from the same page while lookup is
+  running or after it times out. The full-width retry button uses a high-contrast label in every
+  portal theme; unavailable devices see connection guidance without unusable forms.
 - Reworked the four captive-portal themes into distinct page compositions and expanded the owner
   editor with a private logo upload, logo/text placement, editable guest action labels, primary and
   secondary button colours, shapes and access-choice layout. The optional owner footer replaces the

@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { issueGuestConnection } from "@/lib/network/guest-connection";
 import { OmadaApi } from "@/lib/network/omada-api";
 import {
-  parseOmadaPortalQuery,
+  parseOmadaPortalHints,
   resolveControllerPortalContext,
 } from "@/lib/network/omada-portal-context";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -29,9 +29,12 @@ export async function GET(request: Request) {
     if (values[0] !== undefined) query[key] = values[0];
   }
   const onVercel = process.env.VERCEL === "1" || process.env.VERCEL_ENV !== undefined;
-  const redirect = onVercel ? parseOmadaPortalQuery(query) : null;
-  if (onVercel && redirect === null)
-    return Response.json({ connection: null }, { status: 400, headers: noStore });
+  const redirect = onVercel ? parseOmadaPortalHints(query) : null;
+  if (onVercel && !redirect?.clientMac)
+    return Response.json(
+      { connection: null, reason: "open_wifi_signin" },
+      { status: 400, headers: noStore },
+    );
   try {
     const admin = createAdminClient();
     const { data: account, error: accountError } = await admin
@@ -59,16 +62,17 @@ export async function GET(request: Request) {
       .eq("account_id", account.id)
       .eq("status", "connected")
       .not("portal_applied_at", "is", null);
-    if (redirect !== null)
-      accessPoints = accessPoints
-        .eq("controller_site_id", redirect.siteId)
-        .eq("controller_mac", redirect.apMac)
-        .eq("ssid_name", redirect.ssidName);
-    const { data: aps, error: apsError } = await accessPoints.limit(onVercel ? 2 : 100);
+    if (redirect?.siteId) accessPoints = accessPoints.eq("controller_site_id", redirect.siteId);
+    if (redirect?.apMac) accessPoints = accessPoints.eq("controller_mac", redirect.apMac);
+    if (redirect?.ssidName) accessPoints = accessPoints.eq("ssid_name", redirect.ssidName);
+    const { data: aps, error: apsError } = await accessPoints.limit(101);
     if (apsError) throw apsError;
-    if (onVercel && aps?.length !== 1)
-      return Response.json({ connection: null }, { headers: noStore });
-    const verified = (aps ?? []).flatMap((ap) =>
+    if (aps === null || aps.length === 0 || aps.length > 100)
+      return Response.json(
+        { connection: null, reason: "network_unavailable" },
+        { headers: noStore },
+      );
+    const verified = aps.flatMap((ap) =>
       ap.controller_site_id !== null && ap.controller_mac !== null
         ? [{ siteId: ap.controller_site_id, apMac: ap.controller_mac, ssidName: ap.ssid_name }]
         : [],
@@ -81,10 +85,16 @@ export async function GET(request: Request) {
       api.clients(siteId),
     );
     return Response.json(
-      { connection: context === null ? null : issueGuestConnection(portalId, context) },
+      {
+        connection: context === null ? null : issueGuestConnection(portalId, context),
+        ...(context === null ? { reason: "device_not_confirmed" } : {}),
+      },
       { headers: noStore },
     );
   } catch {
-    return Response.json({ connection: null }, { status: 503, headers: noStore });
+    return Response.json(
+      { connection: null, reason: "controller_unavailable" },
+      { status: 503, headers: noStore },
+    );
   }
 }

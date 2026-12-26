@@ -26,8 +26,11 @@ The local controller is Omada Software Controller 6.3.0.112 in Kiri. Keep its pe
 6. Owners and agents both use the enabled Email provider. Owners create agents with name, email
    and initial password. Agent identities are server-confirmed; this workflow sends no invitation
    or SMS and requires no Phone provider (ADR-0026).
-7. Run `npm run dev`; the local process resumes durable network and guest-authorization work every
-   15 seconds, reconciles changed guest addresses and queues fresh AP/client observations. The background route requires the private `CRON_SECRET` bearer token.
+7. Run `npm run dev`; by default the local process resumes durable network and guest-authorization
+   work every 15 seconds, reconciles changed guest addresses and queues fresh AP/client observations.
+   Set `HASHINET_DEV_NETWORK_JOBS=0` in `.env.local` when a deployed scheduler shares the database
+   and controller: both workers would alternate the controller's single external-portal URL between
+   local and deployed origins. The background route requires the private `CRON_SECRET` bearer token.
 
 ## Owner and AP
 
@@ -59,11 +62,16 @@ The local controller is Omada Software Controller 6.3.0.112 in Kiri. Keep its pe
    Keep codes private; do not paste them in logs, issues or screenshots.
 3. Connect a guest device to the configured SSID. Verify it has no internet before authorization and
    that the AP's redirect opens `/wifi/<portal-id>` with fresh device, AP, site and SSID context.
-   Both access tabs must display their forms. If redirect fields are incomplete, the backend can
-   recover an exact active client using its LAN request IP; it never chooses an arbitrary client.
-   If identification fails, keep the device on the guest SSID and choose **Refresh connection**.
+   Voucher and package actions appear after the controller identifies the guest. If redirect fields
+   are incomplete, the backend can recover an exact active client using the supplied MAC or its LAN
+   request IP; it never chooses an arbitrary client. If identification fails, keep the device on the
+   guest SSID and choose **Check device again**.
    Submission stays disabled until the controller identifies it. A manually opened owner-machine
    preview is not a guest connection. Public NAT requires the AP's redirect metadata.
+   Before comparing local and deployed results, confirm which origin the controller's external
+   portal currently targets. One SSID has one target; manual navigation to the other origin lacks
+   the controller's redirect fields. Keep local unattended jobs disabled while the deployed
+   scheduler owns the shared controller.
 4. Redeem one unused code. Wait for controller confirmation, then verify internet access. Attempt
    the same code on a second device: it must fail. Confirm expiry stops access and the code stays
    used. Controller timeout retries must retain the same device and absolute expiry.

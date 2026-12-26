@@ -5,6 +5,7 @@ import { PortalBrand } from "@/components/portal/portal-brand";
 import { Button, Field, Pill } from "@/components/ui/ui";
 import { formatDuration, formatTzs } from "@/lib/money";
 import type { GuestConnection } from "@/lib/network/guest-connection";
+import { highContrastTextColour } from "@/lib/portal-colours";
 import type { PortalThemeId } from "@/lib/portal-themes";
 import type { Database } from "@/lib/supabase/database.types";
 import { GuestVoucher } from "./guest-voucher";
@@ -19,11 +20,11 @@ type GuestStatus =
   | "paid_waiting_for_controller"
   | "online"
   | "access_ended";
-const DEVICE_LOOKUP_MESSAGES = [
-  "Identifying this device...",
-  "Tunapakia vifurushi...tafadhali subiri",
-] as const;
-
+type DeviceLookupIssue =
+  | "open_wifi_signin"
+  | "network_unavailable"
+  | "controller_unavailable"
+  | "device_not_confirmed";
 function record(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -114,7 +115,8 @@ export function GuestCheckout({
   const [deviceLookup, setDeviceLookup] = useState<"checking" | "ready" | "unavailable">(
     connection === null ? "checking" : "ready",
   );
-  const [lookupMessageIndex, setLookupMessageIndex] = useState(0);
+  const [lookupIssue, setLookupIssue] = useState<DeviceLookupIssue | null>(null);
+  const [lookupAttempt, setLookupAttempt] = useState(0);
   const [selectedPackage, setSelectedPackage] = useState(packages[0]?.id ?? "");
   const [phone, setPhone] = useState("");
   const [token, setToken] = useState<string | null>(null);
@@ -132,58 +134,75 @@ export function GuestCheckout({
     "--portal-accent-ink": buttonTextColour,
     "--portal-secondary": secondaryButtonColour,
     "--portal-secondary-ink": secondaryButtonTextColour,
+    "--portal-device-retry-ink": highContrastTextColour(secondaryButtonColour),
   } as CSSProperties;
-
-  useEffect(() => {
-    if (deviceLookup !== "checking") return;
-    const timer = setInterval(
-      () => setLookupMessageIndex((index) => (index + 1) % DEVICE_LOOKUP_MESSAGES.length),
-      3000,
-    );
-    return () => clearInterval(timer);
-  }, [deviceLookup]);
 
   useEffect(() => {
     if (activeConnection !== null) return;
     let active = true;
     let attempts = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const deadline = Date.now() + 35_000;
+    let currentAbort: AbortController | null = null;
+    const deadline = Date.now() + 15_000;
     const parameters = new URLSearchParams(window.location.search);
     parameters.set("portalId", portalId);
+    parameters.set("_lookup", String(lookupAttempt));
     const findDevice = async () => {
       attempts += 1;
       const abort = new AbortController();
+      currentAbort = abort;
       const timeout = setTimeout(() => abort.abort(), 8000);
       const response = await fetch(`/api/public/connection?${parameters.toString()}`, {
         cache: "no-store",
         signal: abort.signal,
       }).catch(() => null);
       clearTimeout(timeout);
+      if (currentAbort === abort) currentAbort = null;
       if (!active) return;
-      const body = response?.ok ? record(await response.json().catch(() => null)) : null;
+      const body = response === null ? null : record(await response.json().catch(() => null));
       if (!active) return;
       const found = record(body?.connection);
-      if (typeof found?.ticket === "string" && typeof found.storageKey === "string") {
+      if (
+        response?.ok &&
+        typeof found?.ticket === "string" &&
+        typeof found.storageKey === "string"
+      ) {
         setActiveConnection({ ticket: found.ticket, storageKey: found.storageKey });
         setDeviceLookup("ready");
         return;
       }
+      const reason = body?.reason;
+      const issue: DeviceLookupIssue =
+        reason === "open_wifi_signin" ||
+        reason === "network_unavailable" ||
+        reason === "controller_unavailable" ||
+        reason === "device_not_confirmed"
+          ? reason
+          : response?.status === 400
+            ? "open_wifi_signin"
+            : response?.status === 503 || response === null
+              ? "controller_unavailable"
+              : "device_not_confirmed";
       if (
         response?.status !== 400 &&
         response?.status !== 404 &&
-        attempts < 15 &&
+        issue !== "network_unavailable" &&
+        attempts < 6 &&
         Date.now() < deadline
       )
         timer = setTimeout(() => void findDevice(), 2000);
-      else setDeviceLookup("unavailable");
+      else {
+        setLookupIssue(issue);
+        setDeviceLookup("unavailable");
+      }
     };
     void findDevice();
     return () => {
       active = false;
       if (timer !== null) clearTimeout(timer);
+      currentAbort?.abort();
     };
-  }, [activeConnection, portalId]);
+  }, [activeConnection, lookupAttempt, portalId]);
 
   useEffect(() => {
     if (token === null) return;
@@ -281,6 +300,12 @@ export function GuestCheckout({
     setError("");
   }
 
+  function retryDeviceLookup() {
+    setLookupIssue(null);
+    setDeviceLookup("checking");
+    setLookupAttempt((attempt) => attempt + 1);
+  }
+
   const packageActive = packages.find((item) => item.id === selectedPackage) ?? null;
   const deviceReady = deviceLookup === "ready" && activeConnection !== null;
   return (
@@ -317,16 +342,23 @@ export function GuestCheckout({
             ) : null}
           </fieldset>
         ) : null}
-        {deviceLookup === "checking" ? (
-          <p className="portal-device-status" role="status">
-            <span className="sr-only">Identifying this device on the guest WiFi. Please wait.</span>
-            <span aria-hidden="true">{DEVICE_LOOKUP_MESSAGES[lookupMessageIndex]}</span>
-          </p>
-        ) : deviceLookup === "unavailable" ? (
-          <p className="portal-device-status" role="status">
-            This device did not appear in the WiFi controller yet. Stay on the guest WiFi and reopen
-            its sign-in page.
-          </p>
+        {!deviceReady ? (
+          <>
+            <p className="portal-device-status" role="status">
+              {deviceLookup === "checking"
+                ? "Checking this device with the WiFi controller…"
+                : lookupIssue === "open_wifi_signin"
+                  ? "This page is missing device details from the WiFi sign-in. Rejoin the guest WiFi and open its sign-in prompt again."
+                  : lookupIssue === "network_unavailable"
+                    ? "This guest WiFi is not ready yet. Ask the WiFi owner to check the access point."
+                    : lookupIssue === "controller_unavailable"
+                      ? "The WiFi controller could not complete the check. Try again shortly."
+                      : "The WiFi controller has not confirmed this device yet. Stay on the guest WiFi and check again."}
+            </p>
+            <Button className="portal-device-retry" onClick={retryDeviceLookup}>
+              Check device again
+            </Button>
+          </>
         ) : null}
         {deviceReady ? (
           <div hidden={mode !== "voucher"}>

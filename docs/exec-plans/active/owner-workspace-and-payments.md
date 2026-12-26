@@ -150,6 +150,26 @@ Prepare local serial/optional-MAC registration, guided AP Inform setup and authe
   storage-denial checks pass: voucher input survives tab changes, unidentified submission makes
   no POST, and no browser exceptions occur. Both public handlers reject invalid tickets with 400
   and an actionable refresh message. No voucher redemption or payment collection was initiated.
+- [x] (2026-12-26, guest lookup diagnosis) Live read-only Omada checks found one active guest on the
+  connected, portal-configured AP. Client reads completed in roughly 0.2–1 second. Full redirect
+  and exact LAN-IP matching succeeded locally, but a valid partial redirect was rejected. The
+  controller's external portal and saved AP target matched the local LAN origin; over a 25-second
+  read-only sample the saved target changed from deployed to local during a sync job. Eleven sync
+  jobs were created in the preceding 12 hours, most in the latest 30 minutes. This is evidence of
+  competing local and deployed portal reconciliation, not proof that each failed phone reached Omada.
+- [x] (2026-12-26) Partial/old redirect recovery, unique multi-AP matching, malformed identity
+  rejection and faster terminal guidance pass `npm run verify` (97 offline tests and a production
+  build). A read-only live check changed partial-redirect acceptance for the initial active guest
+  from 0/1 to 1/1; a later check saw two active controller guest clients, both accepted by the
+  revised matcher without exposing their identifiers. The local launcher
+  now honors `HASHINET_DEV_NETWORK_JOBS=0` in ignored `.env.local`; after disabling its worker,
+  the deployed scheduler restored the public target, still present four minutes later. No voucher,
+  payment or guest authorization was initiated by diagnosis.
+- [ ] (2026-12-26) Deploy and physically confirm a previously failing phone. Record only the
+  presence/absence of Omada redirect field names and whether that phone appears as an active guest
+  on the configured AP/SSID. The owner reported automatic redirect to the deployed page but could
+  not yet confirm its Omada client record; partial fields remain a demonstrated software defect,
+  not the proven cause of each failed device.
 - [x] (2026-12-24) The owner confirmed the captive-portal fix worked on the phone and reported a
   successful voucher test. Accept the reported voucher-redemption journey; second-device reuse,
   timed expiry and the mobile-money/webhook journey remain separate checks.

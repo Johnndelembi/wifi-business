@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { type GuestConnection, issueGuestConnection } from "@/lib/network/guest-connection";
 import { OmadaApi } from "@/lib/network/omada-api";
 import {
-  parseOmadaPortalQuery,
+  parseOmadaPortalHints,
   resolveControllerPortalContext,
 } from "@/lib/network/omada-portal-context";
 import { readableTextColour } from "@/lib/portal-colours";
@@ -85,8 +85,8 @@ export default async function GuestPortalPage({
   let connection: GuestConnection | null = null;
   try {
     const onVercel = process.env.VERCEL === "1" || process.env.VERCEL_ENV !== undefined;
-    const redirect = onVercel ? parseOmadaPortalQuery(query) : null;
-    if (!onVercel || redirect !== null) {
+    const redirect = onVercel ? parseOmadaPortalHints(query) : null;
+    if (!onVercel || redirect?.clientMac) {
       const requestHeaders = await headers();
       const peer = onVercel
         ? null
@@ -98,14 +98,12 @@ export default async function GuestPortalPage({
         .eq("account_id", account.id)
         .eq("status", "connected")
         .not("portal_applied_at", "is", null);
-      if (redirect !== null)
-        apQuery = apQuery
-          .eq("controller_site_id", redirect.siteId)
-          .eq("controller_mac", redirect.apMac)
-          .eq("ssid_name", redirect.ssidName);
-      const { data: aps } = await apQuery.limit(onVercel ? 2 : 100);
-      if (!onVercel || aps?.length === 1) {
-        const verified = (aps ?? []).flatMap((ap) =>
+      if (redirect?.siteId) apQuery = apQuery.eq("controller_site_id", redirect.siteId);
+      if (redirect?.apMac) apQuery = apQuery.eq("controller_mac", redirect.apMac);
+      if (redirect?.ssidName) apQuery = apQuery.eq("ssid_name", redirect.ssidName);
+      const { data: aps } = await apQuery.limit(101);
+      if (aps !== null && aps.length <= 100) {
+        const verified = aps.flatMap((ap) =>
           ap.controller_site_id !== null && ap.controller_mac !== null
             ? [{ siteId: ap.controller_site_id, apMac: ap.controller_mac, ssidName: ap.ssid_name }]
             : [],

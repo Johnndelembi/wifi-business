@@ -5,6 +5,7 @@ import { resolvePortalOrigin } from "../apps/web/lib/network/portal-address.mjs"
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const preview = process.argv.includes("--preview");
+const runNetworkJobs = process.env.HASHINET_DEV_NETWORK_JOBS !== "0";
 let stopping = false;
 function currentOrigin() {
   try {
@@ -48,7 +49,7 @@ async function restartServer() {
 let running = false;
 const timer = setInterval(async () => {
   const secret = process.env.CRON_SECRET ?? "";
-  if (running || stopping) return;
+  if (running || stopping || !runNetworkJobs) return;
   running = true;
   try {
     const origin = currentOrigin();

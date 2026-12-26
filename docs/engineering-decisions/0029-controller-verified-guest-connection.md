@@ -4,18 +4,23 @@ Status: accepted, 24 December 2026. Extends ADR-0023, ADR-0024 and ADR-0025.
 
 ## Decision
 
-Keep voucher and package forms visible when a captive redirect is incomplete. Connection metadata
-must be resolved before submission, rather than hiding each form behind the same generic warning.
-Show a refresh action when the device cannot be identified.
+Keep the guest page visible when a captive redirect is incomplete. Resolve connection metadata
+before revealing voucher and package forms, with a retry action and actionable status if the device
+cannot be identified.
 
 Treat redirect MAC/site/AP/SSID parameters and request-IP headers as discovery hints, never as
 authentication or payment proof. Read the account's connected, portal-configured AP mappings and
 match an active controller client on that exact site, AP and SSID. Use the supplied client MAC when
 present; otherwise require an exact request-IP match. Never choose the sole available client or
 fall back from an explicit unmatched MAC to a different IP match. Reject ambiguous matches. A
-current controller observation supplies the client IP, radio and fresh timestamp, so an old or
-incomplete redirect cannot invent these fields. The LAN IP fallback cannot identify a guest
-through public NAT; a deployed portal still needs the AP's redirect parameters.
+current controller observation supplies the client IP, radio and fresh timestamp. Accept partial
+redirects when each supplied identity hint is well formed and the client MAC, site, AP and SSID
+agree with the live observation. The redirect's IP, radio and timestamp may be missing, old or
+malformed after DHCP, roaming or a captive-browser reopen; use the controller's current values for
+the ticket. Reject malformed identity hints, foreign identities and ambiguous live matches. The LAN
+IP fallback cannot identify a guest through public NAT; a deployed portal needs at least the client
+MAC from the AP redirect. If no client MAC is supplied locally, the request IP must also agree with
+any supplied redirect IP.
 
 Return a short-lived encrypted connection ticket scoped to the public portal, with a separate
 pseudonymous storage key. Recovered device identifiers stay out of public page props and logs.
