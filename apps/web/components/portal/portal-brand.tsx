@@ -2,6 +2,8 @@
 export function PortalBrand({
   accountName,
   brandMark,
+  logoUrl,
+  logoPosition = "left",
   eyebrowText,
   title,
   message,
@@ -10,6 +12,8 @@ export function PortalBrand({
 }: {
   accountName: string;
   brandMark: string;
+  logoUrl?: string | null;
+  logoPosition?: "left" | "center" | "right" | "hidden";
   eyebrowText: string;
   title: string;
   message: string;
@@ -18,10 +22,16 @@ export function PortalBrand({
 }) {
   return (
     <div className="portal-identity">
-      <div className="portal-identity-top">
-        <span className="portal-brand-mark" aria-hidden="true">
-          {brandMark}
-        </span>
+      <div className="portal-identity-top" data-logo-position={logoPosition}>
+        {logoPosition === "hidden" ? null : logoUrl ? (
+          // The owner upload is served through HashiNet's same-origin image endpoint.
+          // biome-ignore lint/performance/noImgElement: Captive browsers must fetch this exact route without image optimization.
+          <img className="portal-brand-image" src={logoUrl} alt={`${accountName} logo`} />
+        ) : (
+          <span className="portal-brand-mark" aria-hidden="true">
+            {brandMark}
+          </span>
+        )}
         <span className="portal-business-name">{accountName}</span>
       </div>
       {eyebrowText ? <p className="portal-eyebrow">{eyebrowText}</p> : null}

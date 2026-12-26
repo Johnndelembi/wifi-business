@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The captive portal now reveals voucher and package actions only after the controller identifies
+  the guest device. During identification it alternates English and Swahili status text;
+  unavailable devices see connection guidance without unusable forms.
+- Reworked the four captive-portal themes into distinct page compositions and expanded the owner
+  editor with a private logo upload, logo/text placement, editable guest action labels, primary and
+  secondary button colours, shapes and access-choice layout. The optional owner footer replaces the
+  fixed HashiNet line. Draft changes still require publishing; voucher, payment and controller
+  authorization rules are unchanged.
 - Added four bundled captive-portal themes (New Year, Coastline, Night Market, Hearth) with a
   richer owner editor, phone preview, private drafts and published snapshots. Added automatic,
   controller-verified guest device lookup when Omada's redirect arrives before its client list.

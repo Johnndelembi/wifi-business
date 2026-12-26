@@ -5101,12 +5101,6 @@ body {
 .public-payment-state > .btn {
   margin-top: 10px;
 }
-.guest-brand {
-  margin-top: 20px;
-  color: var(--muted-fg);
-  font-size: 12px;
-  text-align: center;
-}
 .portal-form {
   max-width: none;
 }

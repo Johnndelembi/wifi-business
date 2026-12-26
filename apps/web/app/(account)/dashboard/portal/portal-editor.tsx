@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, type FormEvent, useRef, useState } from "react";
 import { PortalBrand } from "@/components/portal/portal-brand";
@@ -53,15 +54,53 @@ export function PortalEditor({
   const [eyebrowText, setEyebrowText] = useState(initialSettings.eyebrow_text);
   const [announcementText, setAnnouncementText] = useState(initialSettings.announcement_text);
   const [footerNote, setFooterNote] = useState(initialSettings.footer_note);
+  const [logoPresent, setLogoPresent] = useState(Boolean(initialSettings.logo_storage_path));
+  const [logoUrl, setLogoUrl] = useState<string | null>(
+    initialSettings.logo_storage_path ? "/api/account/portal/logo" : null,
+  );
+  const [logoPosition, setLogoPosition] = useState(initialSettings.logo_position ?? "left");
+  const [textAlignment, setTextAlignment] = useState(initialSettings.text_alignment ?? "left");
+  const [buttonShape, setButtonShape] = useState(initialSettings.button_shape ?? "soft");
+  const [buttonLayout, setButtonLayout] = useState(initialSettings.button_layout ?? "row");
+  const [buttonTextColour, setButtonTextColour] = useState(
+    initialSettings.button_text_colour ?? readableTextColour(initialSettings.button_colour),
+  );
+  const [secondaryButtonColour, setSecondaryButtonColour] = useState(
+    initialSettings.secondary_button_colour ?? portalTheme(themeId).secondary,
+  );
+  const [secondaryButtonTextColour, setSecondaryButtonTextColour] = useState(
+    initialSettings.secondary_button_text_colour ?? portalTheme(themeId).secondaryInk,
+  );
+  const [voucherTabLabel, setVoucherTabLabel] = useState(
+    initialSettings.voucher_tab_label ?? "Use a voucher",
+  );
+  const [buyTabLabel, setBuyTabLabel] = useState(initialSettings.buy_tab_label ?? "Buy a package");
+  const [connectButtonLabel, setConnectButtonLabel] = useState(
+    initialSettings.connect_button_label ?? "Connect to WiFi",
+  );
+  const [payButtonLabel, setPayButtonLabel] = useState(initialSettings.pay_button_label ?? "Pay");
+  const [retryPaymentLabel, setRetryPaymentLabel] = useState(
+    initialSettings.retry_payment_label ?? "Try another payment",
+  );
+  const [newVoucherLabel, setNewVoucherLabel] = useState(
+    initialSettings.new_voucher_label ?? "Enter a new voucher",
+  );
+  const [choosePackageLabel, setChoosePackageLabel] = useState(
+    initialSettings.choose_package_label ?? "Choose a package",
+  );
+  const [chooseAnotherPackageLabel, setChooseAnotherPackageLabel] = useState(
+    initialSettings.choose_another_package_label ?? "Choose another package",
+  );
   const [previewMode, setPreviewMode] = useState<"voucher" | "buy">("voucher");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [logoBusy, setLogoBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
   const toast = useToast();
 
   async function save(action: "save" | "publish" | "unpublish") {
-    if (busy || (action !== "unpublish" && !formRef.current?.reportValidity())) return;
+    if (busy || logoBusy || (action !== "unpublish" && !formRef.current?.reportValidity())) return;
     setBusy(true);
     setError("");
     // Hiding a live page must still work if the owner has an incomplete unsaved edit in the form.
@@ -80,6 +119,21 @@ export function PortalEditor({
             eyebrowText: initialSettings.eyebrow_text,
             announcementText: initialSettings.announcement_text,
             footerNote: initialSettings.footer_note,
+            logoPosition: initialSettings.logo_position,
+            textAlignment: initialSettings.text_alignment,
+            buttonShape: initialSettings.button_shape,
+            buttonLayout: initialSettings.button_layout,
+            buttonTextColour: initialSettings.button_text_colour,
+            secondaryButtonColour: initialSettings.secondary_button_colour,
+            secondaryButtonTextColour: initialSettings.secondary_button_text_colour,
+            voucherTabLabel: initialSettings.voucher_tab_label,
+            buyTabLabel: initialSettings.buy_tab_label,
+            connectButtonLabel: initialSettings.connect_button_label,
+            payButtonLabel: initialSettings.pay_button_label,
+            retryPaymentLabel: initialSettings.retry_payment_label,
+            newVoucherLabel: initialSettings.new_voucher_label,
+            choosePackageLabel: initialSettings.choose_package_label,
+            chooseAnotherPackageLabel: initialSettings.choose_another_package_label,
           }
         : {
             businessName,
@@ -94,6 +148,21 @@ export function PortalEditor({
             eyebrowText,
             announcementText,
             footerNote,
+            logoPosition,
+            textAlignment,
+            buttonShape,
+            buttonLayout,
+            buttonTextColour,
+            secondaryButtonColour,
+            secondaryButtonTextColour,
+            voucherTabLabel,
+            buyTabLabel,
+            connectButtonLabel,
+            payButtonLabel,
+            retryPaymentLabel,
+            newVoucherLabel,
+            choosePackageLabel,
+            chooseAnotherPackageLabel,
           };
     const response = await fetch("/api/account/portal", {
       method: "PATCH",
@@ -124,6 +193,60 @@ export function PortalEditor({
     setThemeId(id);
     setBackground(theme.background);
     setButton(theme.button);
+    setButtonTextColour(readableTextColour(theme.button));
+    setSecondaryButtonColour(theme.secondary);
+    setSecondaryButtonTextColour(theme.secondaryInk);
+    setLogoPosition(theme.logoPosition);
+    setTextAlignment(theme.textAlignment);
+    setButtonShape(theme.buttonShape);
+    setButtonLayout(theme.buttonLayout);
+  }
+
+  async function uploadLogo(file: File | null) {
+    if (file === null) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 500_000) {
+      setError("Choose a PNG, JPEG or WebP logo smaller than 500 KB.");
+      return;
+    }
+    setLogoBusy(true);
+    setError("");
+    const data = new FormData();
+    data.append("logo", file);
+    const response = await fetch("/api/account/portal/logo", { method: "POST", body: data }).catch(
+      () => null,
+    );
+    setLogoBusy(false);
+    if (response === null || !response.ok) {
+      setError(
+        response === null ? "The server could not be reached." : await responseError(response),
+      );
+      return;
+    }
+    const body: { previewUrl?: string } = await response.json().catch(() => ({}));
+    setLogoPresent(true);
+    setLogoUrl(body.previewUrl ?? `/api/account/portal/logo?v=${Date.now()}`);
+    toast("Logo uploaded to your draft. Publish to show it to guests.");
+    router.refresh();
+  }
+
+  async function removeLogo() {
+    if (logoBusy || !logoPresent) return;
+    setLogoBusy(true);
+    setError("");
+    const response = await fetch("/api/account/portal/logo", { method: "DELETE" }).catch(
+      () => null,
+    );
+    setLogoBusy(false);
+    if (response === null || !response.ok) {
+      setError(
+        response === null ? "The server could not be reached." : await responseError(response),
+      );
+      return;
+    }
+    setLogoPresent(false);
+    setLogoUrl(null);
+    toast("Logo removed from your draft. Publish to update the guest page.");
+    router.refresh();
   }
 
   async function copyLink() {
@@ -135,11 +258,12 @@ export function PortalEditor({
     }
   }
 
-  const buttonTextColour = readableTextColour(button);
   const previewStyle = {
     "--portal-bg": background,
     "--portal-accent": button,
     "--portal-accent-ink": buttonTextColour,
+    "--portal-secondary": secondaryButtonColour,
+    "--portal-secondary-ink": secondaryButtonTextColour,
   } as CSSProperties;
   const previewPackages = packages.filter((item) => item.status === "active").slice(0, 2);
   return (
@@ -190,7 +314,9 @@ export function PortalEditor({
           >
             <fieldset className="portal-theme-fieldset">
               <legend>Choose a theme</legend>
-              <p className="muted">Choosing a theme loads its colours. Fine-tune them below.</p>
+              <p className="muted">
+                Choosing a theme loads its layout and colours. Fine-tune them below.
+              </p>
               <div className="portal-theme-grid">
                 {PORTAL_THEMES.map((theme) => (
                   <label
@@ -206,7 +332,13 @@ export function PortalEditor({
                       value={theme.id}
                     />
                     <span aria-hidden="true" className="portal-theme-art">
-                      <span className="portal-theme-art-mark">WiFi</span>
+                      <span className="portal-theme-art-mark">
+                        {logoUrl ? (
+                          <Image alt="" height={28} src={logoUrl} unoptimized width={42} />
+                        ) : (
+                          brandMark
+                        )}
+                      </span>
                       <span className="portal-theme-art-title">Your WiFi. Your way.</span>
                       <span className="portal-theme-art-button" />
                     </span>
@@ -235,7 +367,7 @@ export function PortalEditor({
             <Field
               id="portal-mark"
               label="Short brand mark"
-              hint="Up to 8 characters, such as your initials."
+              hint="Shown when no logo is uploaded. Up to 8 characters."
             >
               <input
                 className="input"
@@ -246,6 +378,66 @@ export function PortalEditor({
                 value={brandMark}
               />
             </Field>
+            <Field
+              id="portal-logo"
+              label="Your logo (optional)"
+              hint="PNG, JPEG or WebP, up to 500 KB. Uploading changes the draft; publish to update the live page."
+            >
+              <input
+                accept="image/png,image/jpeg,image/webp"
+                className="input"
+                disabled={logoBusy || busy}
+                id="portal-logo"
+                onChange={(event) => {
+                  void uploadLogo(event.target.files?.[0] ?? null);
+                  event.target.value = "";
+                }}
+                type="file"
+              />
+            </Field>
+            {logoPresent ? (
+              <div className="portal-logo-actions">
+                {logoUrl ? (
+                  <Image
+                    alt="Current draft logo"
+                    height={76}
+                    src={logoUrl}
+                    unoptimized
+                    width={160}
+                  />
+                ) : null}
+                <Button busy={logoBusy} onClick={() => void removeLogo()}>
+                  Remove logo
+                </Button>
+              </div>
+            ) : null}
+            <div className="portal-control-pair">
+              <Field id="portal-logo-position" label="Logo position">
+                <select
+                  className="input"
+                  id="portal-logo-position"
+                  onChange={(event) => setLogoPosition(event.target.value as typeof logoPosition)}
+                  value={logoPosition}
+                >
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                  <option value="hidden">Hide logo and brand mark</option>
+                </select>
+              </Field>
+              <Field id="portal-text-alignment" label="Text alignment">
+                <select
+                  className="input"
+                  id="portal-text-alignment"
+                  onChange={(event) => setTextAlignment(event.target.value as typeof textAlignment)}
+                  value={textAlignment}
+                >
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </Field>
+            </div>
             <Field id="portal-eyebrow" label="Small line above the welcome">
               <input
                 className="input"
@@ -293,6 +485,117 @@ export function PortalEditor({
               />
             </Field>
             <div className="portal-editor-section">
+              <h3>Buttons and actions</h3>
+              <p className="muted">Edit the words, arrangement and colour of guest actions.</p>
+            </div>
+            <div className="portal-control-pair">
+              <Field id="portal-button-layout" label="Access choices">
+                <select
+                  className="input"
+                  id="portal-button-layout"
+                  onChange={(event) => setButtonLayout(event.target.value as typeof buttonLayout)}
+                  value={buttonLayout}
+                >
+                  <option value="row">Side by side</option>
+                  <option value="stack">One above another</option>
+                </select>
+              </Field>
+              <Field id="portal-button-shape" label="Button shape">
+                <select
+                  className="input"
+                  id="portal-button-shape"
+                  onChange={(event) => setButtonShape(event.target.value as typeof buttonShape)}
+                  value={buttonShape}
+                >
+                  <option value="square">Square</option>
+                  <option value="soft">Soft corners</option>
+                  <option value="pill">Pill</option>
+                </select>
+              </Field>
+            </div>
+            <div className="portal-control-pair">
+              <Field id="portal-voucher-tab-label" label="Voucher choice text">
+                <input
+                  className="input"
+                  id="portal-voucher-tab-label"
+                  maxLength={48}
+                  onChange={(event) => setVoucherTabLabel(event.target.value)}
+                  required
+                  value={voucherTabLabel}
+                />
+              </Field>
+              <Field id="portal-buy-tab-label" label="Buy choice text">
+                <input
+                  className="input"
+                  id="portal-buy-tab-label"
+                  maxLength={48}
+                  onChange={(event) => setBuyTabLabel(event.target.value)}
+                  required
+                  value={buyTabLabel}
+                />
+              </Field>
+              <Field id="portal-connect-label" label="Connect button text">
+                <input
+                  className="input"
+                  id="portal-connect-label"
+                  maxLength={48}
+                  onChange={(event) => setConnectButtonLabel(event.target.value)}
+                  required
+                  value={connectButtonLabel}
+                />
+              </Field>
+              <Field id="portal-new-voucher-label" label="New voucher button text">
+                <input
+                  className="input"
+                  id="portal-new-voucher-label"
+                  maxLength={48}
+                  onChange={(event) => setNewVoucherLabel(event.target.value)}
+                  required
+                  value={newVoucherLabel}
+                />
+              </Field>
+              <Field id="portal-pay-label" label="Payment button text">
+                <input
+                  className="input"
+                  id="portal-pay-label"
+                  maxLength={48}
+                  onChange={(event) => setPayButtonLabel(event.target.value)}
+                  required
+                  value={payButtonLabel}
+                />
+              </Field>
+              <Field id="portal-retry-label" label="Retry payment button text">
+                <input
+                  className="input"
+                  id="portal-retry-label"
+                  maxLength={48}
+                  onChange={(event) => setRetryPaymentLabel(event.target.value)}
+                  required
+                  value={retryPaymentLabel}
+                />
+              </Field>
+              <Field id="portal-package-label" label="Package section heading">
+                <input
+                  className="input"
+                  id="portal-package-label"
+                  maxLength={48}
+                  onChange={(event) => setChoosePackageLabel(event.target.value)}
+                  required
+                  value={choosePackageLabel}
+                />
+              </Field>
+              <Field id="portal-another-package-label" label="New package button text">
+                <input
+                  className="input"
+                  id="portal-another-package-label"
+                  maxLength={48}
+                  onChange={(event) => setChooseAnotherPackageLabel(event.target.value)}
+                  required
+                  value={chooseAnotherPackageLabel}
+                />
+              </Field>
+            </div>
+            <div className="portal-editor-section">
               <h3>Details and colours</h3>
             </div>
             <Field id="portal-support" label="Support mobile number (optional)">
@@ -323,13 +626,46 @@ export function PortalEditor({
                   value={background}
                 />
               </Field>
-              <Field id="portal-button" label="Button colour">
+              <Field id="portal-button" label="Primary button colour">
                 <input
                   className="input portal-colour"
                   id="portal-button"
-                  onChange={(event) => setButton(event.target.value)}
+                  onChange={(event) => {
+                    setButton(event.target.value);
+                    setButtonTextColour(readableTextColour(event.target.value));
+                  }}
                   type="color"
                   value={button}
+                />
+              </Field>
+              <Field id="portal-button-text" label="Primary button text">
+                <input
+                  className="input portal-colour"
+                  id="portal-button-text"
+                  onChange={(event) => setButtonTextColour(event.target.value)}
+                  type="color"
+                  value={buttonTextColour}
+                />
+              </Field>
+              <Field id="portal-secondary-button" label="Secondary button colour">
+                <input
+                  className="input portal-colour"
+                  id="portal-secondary-button"
+                  onChange={(event) => {
+                    setSecondaryButtonColour(event.target.value);
+                    setSecondaryButtonTextColour(readableTextColour(event.target.value));
+                  }}
+                  type="color"
+                  value={secondaryButtonColour}
+                />
+              </Field>
+              <Field id="portal-secondary-button-text" label="Secondary button text">
+                <input
+                  className="input portal-colour"
+                  id="portal-secondary-button-text"
+                  onChange={(event) => setSecondaryButtonTextColour(event.target.value)}
+                  type="color"
+                  value={secondaryButtonTextColour}
                 />
               </Field>
             </div>
@@ -347,14 +683,14 @@ export function PortalEditor({
               </p>
             ) : null}
             <div className="form-actions">
-              <Button busy={busy} kind="primary" type="submit">
+              <Button busy={busy || logoBusy} kind="primary" type="submit">
                 Save draft
               </Button>
-              <Button busy={busy} onClick={() => void save("publish")}>
+              <Button busy={busy || logoBusy} onClick={() => void save("publish")}>
                 {initialSettings.published ? "Publish changes" : "Publish page"}
               </Button>
               {initialSettings.published ? (
-                <Button busy={busy} onClick={() => void save("unpublish")}>
+                <Button busy={busy || logoBusy} onClick={() => void save("unpublish")}>
                   Hide from guests
                 </Button>
               ) : null}
@@ -370,7 +706,11 @@ export function PortalEditor({
               <div className="portal-phone-chrome">Guest WiFi</div>
               <div
                 className="public-portal-shell portal-preview-stage"
+                data-button-layout={buttonLayout}
+                data-button-shape={buttonShape}
+                data-logo-position={logoPosition}
                 data-portal-theme={themeId}
+                data-text-alignment={textAlignment}
                 style={previewStyle}
               >
                 <div className="public-portal-card">
@@ -379,6 +719,8 @@ export function PortalEditor({
                     announcementText={announcementText}
                     brandMark={brandMark}
                     eyebrowText={eyebrowText}
+                    logoPosition={logoPosition}
+                    logoUrl={logoUrl}
                     message={message}
                     preview
                     title={title || "Welcome to the WiFi"}
@@ -390,7 +732,7 @@ export function PortalEditor({
                       onClick={() => setPreviewMode("voucher")}
                       type="button"
                     >
-                      Use a voucher
+                      {voucherTabLabel}
                     </button>
                     {showPackages ? (
                       <button
@@ -398,7 +740,7 @@ export function PortalEditor({
                         onClick={() => setPreviewMode("buy")}
                         type="button"
                       >
-                        Buy a package
+                        {buyTabLabel}
                       </button>
                     ) : null}
                   </fieldset>
@@ -407,11 +749,11 @@ export function PortalEditor({
                       <span>Six-digit voucher code</span>
                       <span className="portal-preview-input">000000</span>
                       <small>One code connects one device, once.</small>
-                      <span className="portal-preview-cta">Connect to WiFi</span>
+                      <span className="portal-preview-cta">{connectButtonLabel}</span>
                     </div>
                   ) : (
                     <div className="portal-preview-transaction">
-                      <span>Choose a package</span>
+                      <span>{choosePackageLabel}</span>
                       {previewPackages.length ? (
                         previewPackages.map((item) => (
                           <span className="portal-preview-package" key={item.id}>
@@ -424,14 +766,16 @@ export function PortalEditor({
                       ) : (
                         <small>No active packages yet.</small>
                       )}
-                      <span className="portal-preview-cta">Pay with mobile money</span>
+                      <span className="portal-preview-cta">
+                        {payButtonLabel}
+                        {previewPackages[0] ? ` · ${formatTzs(previewPackages[0].price_tzs)}` : ""}
+                      </span>
                     </div>
                   )}
                   {supportPhone ? (
                     <p className="portal-support">Need help? {supportPhone}</p>
                   ) : null}
                   {footerNote ? <p className="portal-footer-note">{footerNote}</p> : null}
-                  <p className="guest-brand">WiFi access by HashiNet</p>
                 </div>
               </div>
             </div>

@@ -5,7 +5,6 @@ import { PortalBrand } from "@/components/portal/portal-brand";
 import { Button, Field, Pill } from "@/components/ui/ui";
 import { formatDuration, formatTzs } from "@/lib/money";
 import type { GuestConnection } from "@/lib/network/guest-connection";
-import { readableTextColour } from "@/lib/portal-colours";
 import type { PortalThemeId } from "@/lib/portal-themes";
 import type { Database } from "@/lib/supabase/database.types";
 import { GuestVoucher } from "./guest-voucher";
@@ -20,6 +19,10 @@ type GuestStatus =
   | "paid_waiting_for_controller"
   | "online"
   | "access_ended";
+const DEVICE_LOOKUP_MESSAGES = [
+  "Identifying this device...",
+  "Tunapakia vifurushi...tafadhali subiri",
+] as const;
 
 function record(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -49,11 +52,27 @@ export function GuestCheckout({
   message,
   backgroundColour,
   buttonColour,
+  buttonTextColour,
+  secondaryButtonColour,
+  secondaryButtonTextColour,
+  buttonLayout,
+  buttonShape,
+  textAlignment,
   themeId,
   brandMark,
+  logoUrl,
+  logoPosition,
   eyebrowText,
   announcementText,
   footerNote,
+  voucherTabLabel,
+  buyTabLabel,
+  connectButtonLabel,
+  payButtonLabel,
+  retryPaymentLabel,
+  newVoucherLabel,
+  choosePackageLabel,
+  chooseAnotherPackageLabel,
   showPackages,
   packages,
   connection,
@@ -65,11 +84,27 @@ export function GuestCheckout({
   message: string;
   backgroundColour: string;
   buttonColour: string;
+  buttonTextColour: string;
+  secondaryButtonColour: string;
+  secondaryButtonTextColour: string;
+  buttonLayout: "row" | "stack";
+  buttonShape: "square" | "soft" | "pill";
+  textAlignment: "left" | "center" | "right";
   themeId: PortalThemeId;
   brandMark: string;
+  logoUrl: string | null;
+  logoPosition: "left" | "center" | "right" | "hidden";
   eyebrowText: string;
   announcementText: string;
   footerNote: string;
+  voucherTabLabel: string;
+  buyTabLabel: string;
+  connectButtonLabel: string;
+  payButtonLabel: string;
+  retryPaymentLabel: string;
+  newVoucherLabel: string;
+  choosePackageLabel: string;
+  chooseAnotherPackageLabel: string;
   showPackages: boolean;
   packages: Package[];
   connection: GuestConnection | null;
@@ -79,6 +114,7 @@ export function GuestCheckout({
   const [deviceLookup, setDeviceLookup] = useState<"checking" | "ready" | "unavailable">(
     connection === null ? "checking" : "ready",
   );
+  const [lookupMessageIndex, setLookupMessageIndex] = useState(0);
   const [selectedPackage, setSelectedPackage] = useState(packages[0]?.id ?? "");
   const [phone, setPhone] = useState("");
   const [token, setToken] = useState<string | null>(null);
@@ -90,12 +126,22 @@ export function GuestCheckout({
     packageName: string;
     durationMinutes: number;
   } | null>(null);
-  const buttonTextColour = readableTextColour(buttonColour);
   const portalStyle = {
     "--portal-bg": backgroundColour,
     "--portal-accent": buttonColour,
     "--portal-accent-ink": buttonTextColour,
+    "--portal-secondary": secondaryButtonColour,
+    "--portal-secondary-ink": secondaryButtonTextColour,
   } as CSSProperties;
+
+  useEffect(() => {
+    if (deviceLookup !== "checking") return;
+    const timer = setInterval(
+      () => setLookupMessageIndex((index) => (index + 1) % DEVICE_LOOKUP_MESSAGES.length),
+      3000,
+    );
+    return () => clearInterval(timer);
+  }, [deviceLookup]);
 
   useEffect(() => {
     if (activeConnection !== null) return;
@@ -236,31 +282,45 @@ export function GuestCheckout({
   }
 
   const packageActive = packages.find((item) => item.id === selectedPackage) ?? null;
+  const deviceReady = deviceLookup === "ready" && activeConnection !== null;
   return (
-    <main className="public-portal-shell" data-portal-theme={themeId} style={portalStyle}>
+    <main
+      className="public-portal-shell"
+      data-button-layout={buttonLayout}
+      data-button-shape={buttonShape}
+      data-logo-position={logoPosition}
+      data-portal-theme={themeId}
+      data-text-alignment={textAlignment}
+      style={portalStyle}
+    >
       <section className="public-portal-card" aria-labelledby="guest-portal-title">
         <PortalBrand
           accountName={accountName}
           announcementText={announcementText}
           brandMark={brandMark}
           eyebrowText={eyebrowText}
+          logoPosition={logoPosition}
+          logoUrl={logoUrl}
           message={message}
           title={title}
         />
 
-        <fieldset className="portal-access-tabs" aria-label="Choose how to connect">
-          <Button aria-pressed={mode === "voucher"} onClick={() => setMode("voucher")}>
-            Use a voucher
-          </Button>
-          {showPackages ? (
-            <Button aria-pressed={mode === "buy"} onClick={() => setMode("buy")}>
-              Buy a package
+        {deviceReady ? (
+          <fieldset className="portal-access-tabs" aria-label="Choose how to connect">
+            <Button aria-pressed={mode === "voucher"} onClick={() => setMode("voucher")}>
+              {voucherTabLabel}
             </Button>
-          ) : null}
-        </fieldset>
+            {showPackages ? (
+              <Button aria-pressed={mode === "buy"} onClick={() => setMode("buy")}>
+                {buyTabLabel}
+              </Button>
+            ) : null}
+          </fieldset>
+        ) : null}
         {deviceLookup === "checking" ? (
           <p className="portal-device-status" role="status">
-            Identifying this device on the guest WiFi…
+            <span className="sr-only">Identifying this device on the guest WiFi. Please wait.</span>
+            <span aria-hidden="true">{DEVICE_LOOKUP_MESSAGES[lookupMessageIndex]}</span>
           </p>
         ) : deviceLookup === "unavailable" ? (
           <p className="portal-device-status" role="status">
@@ -268,14 +328,19 @@ export function GuestCheckout({
             its sign-in page.
           </p>
         ) : null}
-        <div hidden={mode !== "voucher"}>
-          <GuestVoucher
-            portalId={portalId}
-            connection={activeConnection}
-            buttonColour={buttonColour}
-          />
-        </div>
-        {mode !== "buy" ? null : !showPackages ? (
+        {deviceReady ? (
+          <div hidden={mode !== "voucher"}>
+            <GuestVoucher
+              portalId={portalId}
+              connection={activeConnection}
+              buttonColour={buttonColour}
+              buttonTextColour={buttonTextColour}
+              connectButtonLabel={connectButtonLabel}
+              newVoucherLabel={newVoucherLabel}
+            />
+          </div>
+        ) : null}
+        {!deviceReady || mode !== "buy" ? null : !showPackages ? (
           <div className="public-payment-state">
             <p>Ask the WiFi owner for a voucher to connect.</p>
           </div>
@@ -286,7 +351,7 @@ export function GuestCheckout({
         ) : (
           <form className="form guest-buy-form" onSubmit={(event) => void startPayment(event)}>
             <fieldset className="guest-packages" disabled={token !== null || busy}>
-              <legend>Choose a package</legend>
+              <legend>{choosePackageLabel}</legend>
               {packages.map((item) => (
                 <label className="public-package-choice" key={item.id}>
                   <input
@@ -335,13 +400,13 @@ export function GuestCheckout({
               type="submit"
             >
               {packageActive === null
-                ? "Choose a package"
-                : `Pay ${formatTzs(packageActive.price_tzs)}`}
+                ? choosePackageLabel
+                : `${payButtonLabel} · ${formatTzs(packageActive.price_tzs)}`}
             </Button>
           </form>
         )}
 
-        {mode === "buy" && status !== null ? (
+        {deviceReady && mode === "buy" && status !== null ? (
           <div className="public-payment-state" aria-live="polite" role="status">
             <div className="guest-status-title">
               <b>
@@ -383,8 +448,8 @@ export function GuestCheckout({
               </p>
             ) : null}
             {status === "failed" || status === "expired" || status === "access_ended" ? (
-              <Button onClick={retry}>
-                {status === "access_ended" ? "Choose another package" : "Try another payment"}
+              <Button className="portal-retry-button" onClick={retry}>
+                {status === "access_ended" ? chooseAnotherPackageLabel : retryPaymentLabel}
               </Button>
             ) : null}
           </div>
@@ -395,7 +460,6 @@ export function GuestCheckout({
           </p>
         ) : null}
         {footerNote ? <p className="portal-footer-note">{footerNote}</p> : null}
-        <p className="guest-brand">WiFi access by HashiNet</p>
       </section>
     </main>
   );

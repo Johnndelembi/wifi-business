@@ -4,7 +4,6 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Button, Field, Pill } from "@/components/ui/ui";
 import { formatDuration } from "@/lib/money";
 import type { GuestConnection } from "@/lib/network/guest-connection";
-import { readableTextColour } from "@/lib/portal-colours";
 import {
   newVoucherSessionToken,
   readVoucherSession,
@@ -22,10 +21,16 @@ export function GuestVoucher({
   portalId,
   connection,
   buttonColour,
+  buttonTextColour,
+  connectButtonLabel,
+  newVoucherLabel,
 }: {
   portalId: string;
   connection: GuestConnection | null;
   buttonColour: string;
+  buttonTextColour: string;
+  connectButtonLabel: string;
+  newVoucherLabel: string;
 }) {
   const [code, setCode] = useState(""),
     [token, setToken] = useState<string | null>(null);
@@ -168,7 +173,11 @@ export function GuestVoucher({
             {Math.floor(remaining / 60)} min {remaining % 60} sec remaining
           </p>
         ) : null}
-        {status === "expired" ? <Button onClick={startAgain}>Enter a new voucher</Button> : null}
+        {status === "expired" ? (
+          <Button className="voucher-retry-button" onClick={startAgain}>
+            {newVoucherLabel}
+          </Button>
+        ) : null}
       </section>
     );
   return (
@@ -199,12 +208,13 @@ export function GuestVoucher({
       ) : null}
       <Button
         busy={busy}
+        className="voucher-connect-button"
         kind="primary"
         disabled={connection === null}
         type="submit"
-        style={{ backgroundColor: buttonColour, color: readableTextColour(buttonColour) }}
+        style={{ backgroundColor: buttonColour, color: buttonTextColour }}
       >
-        Connect to WiFi
+        {connectButtonLabel}
       </Button>
     </form>
   );

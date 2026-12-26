@@ -20,7 +20,7 @@ function psql(args) {
 }
 psql([
   "-c",
-  "drop schema if exists private cascade; drop schema if exists public cascade; drop schema if exists auth cascade; create schema public;",
+  "drop schema if exists private cascade; drop schema if exists public cascade; drop schema if exists auth cascade; drop schema if exists storage cascade; create schema public;",
 ]);
 psql(["-f", "supabase/tests/bootstrap.sql"]);
 for (const file of readdirSync("supabase/migrations")
@@ -57,6 +57,7 @@ for (const file of readdirSync("supabase/migrations")
 }
 psql(["-f", "supabase/tests/workspace.sql"]);
 psql(["-f", "supabase/tests/portal-themes.sql"]);
+psql(["-f", "supabase/tests/portal-composer-v3.sql"]);
 psql(["-f", "supabase/tests/direct-inform.sql"]);
 psql(["-f", "supabase/tests/device-signal-and-income.sql"]);
 psql(["-f", "supabase/tests/revocation-and-bindings.sql"]);

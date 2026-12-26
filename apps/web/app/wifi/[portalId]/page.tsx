@@ -6,7 +6,8 @@ import {
   parseOmadaPortalQuery,
   resolveControllerPortalContext,
 } from "@/lib/network/omada-portal-context";
-import { isPortalThemeId } from "@/lib/portal-themes";
+import { readableTextColour } from "@/lib/portal-colours";
+import { isPortalThemeId, portalTheme } from "@/lib/portal-themes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { GuestCheckout } from "./guest-checkout";
 
@@ -47,7 +48,7 @@ export default async function GuestPortalPage({
   const { data: settings } = await admin
     .from("portal_settings")
     .select(
-      "published_business_name, published_support_phone, published, published_welcome_title, published_welcome_message, published_background_colour, published_button_colour, published_show_packages, published_theme_id, published_brand_mark, published_eyebrow_text, published_announcement_text, published_footer_note",
+      "published_business_name, published_support_phone, published, published_welcome_title, published_welcome_message, published_background_colour, published_button_colour, published_show_packages, published_theme_id, published_brand_mark, published_eyebrow_text, published_announcement_text, published_footer_note, published_logo_storage_path, published_logo_position, published_text_alignment, published_button_shape, published_button_layout, published_button_text_colour, published_secondary_button_colour, published_secondary_button_text_colour, published_voucher_tab_label, published_buy_tab_label, published_connect_button_label, published_pay_button_label, published_retry_payment_label, published_new_voucher_label, published_choose_package_label, published_choose_another_package_label",
     )
     .eq("account_id", account.id)
     .maybeSingle();
@@ -120,6 +121,11 @@ export default async function GuestPortalPage({
     /* Forms remain usable for browsing; activation still requires controller context. */
   }
 
+  const themeId = isPortalThemeId(settings.published_theme_id)
+    ? settings.published_theme_id
+    : "hearth";
+  const theme = portalTheme(themeId);
+  const secondaryButtonColour = settings.published_secondary_button_colour ?? theme.secondary;
   return (
     <GuestCheckout
       portalId={portalId}
@@ -129,13 +135,49 @@ export default async function GuestPortalPage({
       message={settings.published_welcome_message}
       backgroundColour={settings.published_background_colour}
       buttonColour={settings.published_button_colour}
-      themeId={
-        isPortalThemeId(settings.published_theme_id) ? settings.published_theme_id : "hearth"
+      buttonTextColour={
+        settings.published_button_text_colour ??
+        readableTextColour(settings.published_button_colour)
       }
+      secondaryButtonColour={secondaryButtonColour}
+      secondaryButtonTextColour={
+        settings.published_secondary_button_text_colour ?? readableTextColour(secondaryButtonColour)
+      }
+      buttonLayout={settings.published_button_layout === "stack" ? "stack" : "row"}
+      buttonShape={
+        settings.published_button_shape === "square" || settings.published_button_shape === "pill"
+          ? settings.published_button_shape
+          : "soft"
+      }
+      textAlignment={
+        settings.published_text_alignment === "center" ||
+        settings.published_text_alignment === "right"
+          ? settings.published_text_alignment
+          : "left"
+      }
+      themeId={themeId}
       brandMark={settings.published_brand_mark ?? "WiFi"}
+      logoUrl={settings.published_logo_storage_path ? `/api/public/portal-logo/${portalId}` : null}
+      logoPosition={
+        settings.published_logo_position === "center" ||
+        settings.published_logo_position === "right" ||
+        settings.published_logo_position === "hidden"
+          ? settings.published_logo_position
+          : "left"
+      }
       eyebrowText={settings.published_eyebrow_text ?? "Connect with us"}
       announcementText={settings.published_announcement_text ?? ""}
       footerNote={settings.published_footer_note ?? ""}
+      voucherTabLabel={settings.published_voucher_tab_label ?? "Use a voucher"}
+      buyTabLabel={settings.published_buy_tab_label ?? "Buy a package"}
+      connectButtonLabel={settings.published_connect_button_label ?? "Connect to WiFi"}
+      payButtonLabel={settings.published_pay_button_label ?? "Pay"}
+      retryPaymentLabel={settings.published_retry_payment_label ?? "Try another payment"}
+      newVoucherLabel={settings.published_new_voucher_label ?? "Enter a new voucher"}
+      choosePackageLabel={settings.published_choose_package_label ?? "Choose a package"}
+      chooseAnotherPackageLabel={
+        settings.published_choose_another_package_label ?? "Choose another package"
+      }
       showPackages={settings.published_show_packages}
       packages={packageResult?.data ?? []}
       connection={connection}

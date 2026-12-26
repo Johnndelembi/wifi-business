@@ -58,39 +58,45 @@ requesting device access. A six-digit voucher is redeemed once for one device. T
 controller connection progress and access status. If the AP has not yet reported the guest, the page
 checks automatically for a short period; it does not ask for a manual Connect or Refresh step.
 
-Owners choose among four bundled themes: **New Year** (midnight and gold), **Coastline** (sea glass
-and warm sand), **Night Market** (plum and electric citrus), and **Hearth** (HashiNet's warm ink and
-ember). Each has its own surface, typography rhythm and decoration, while sharing clear form controls
-and the owner's chosen background/action colours. CSS artwork, text and self-hosted fonts work before
-a guest has full internet. Captive-browser inputs remain at least 44px and 16px text to avoid phone
-zoom. Text and controls keep contrast in the selected design, independent of dashboard light/dark mode.
+Owners choose among four layouts, not four palettes on one card: **New Year** is a centered
+celebration, **Coastline** an airy asymmetric welcome, **Night Market** a high-energy night poster,
+and **Hearth** a warm editorial page. Each changes the page composition, spacing, type hierarchy and
+decoration while keeping clear voucher and purchase controls. The owner can override background,
+primary/secondary button fills and button text colours. CSS artwork, text, same-origin logos and
+self-hosted fonts work before a guest has full internet. Captive-browser inputs remain at least
+44px and 16px text to avoid phone zoom. Text and controls keep contrast in the selected design,
+independent of dashboard light/dark mode.
 
-The owner edits a short brand mark, business name, eyebrow, welcome heading and message,
-announcement, support number, footer note, colours and package visibility. The editor's phone
-preview shares guest-facing markup and styles. Saving keeps a private draft; publishing copies every
-field into a separate snapshot that guests see. No custom HTML, scripts or remote images are accepted.
-An existing published page gains the refreshed Hearth styling when this release deploys, while its
-saved text, colours, package visibility and payment/voucher behavior stay in place.
+The owner edits a short fallback brand mark, business name, eyebrow, welcome heading and message,
+announcement, support number, optional footer note and package visibility. A validated PNG, JPEG or
+WebP logo up to 500 KB can replace the text mark. The logo sits left, center or right, or can be
+hidden. The owner chooses left, center or right text alignment; square, soft or pill button shape;
+side-by-side or stacked access choices; and every guest action label. The payment amount remains
+visible beside its edited payment label. The fixed "WiFi access by HashiNet" line is removed, leaving
+only the owner's optional footer. The editor's phone preview shares guest-facing markup and styles.
+Saving keeps a private draft; publishing copies every field and immutable logo path into a separate
+snapshot guests see. No custom HTML, scripts, SVG or remote image host is accepted.
 
 ## Typography
 
-- **Figtree everywhere:** the admin, the guest portal and the router's pages. A variable font
+- **Figtree for the app and guest controls:** a variable font
   (OFL-1.1) committed at `apps/web/public/fonts/` and loaded through `next/font/local`, about 20 KB,
   so every phone sees the same page and no request goes to a third party. Weights 400 to 700.
   Chosen by measurement: it has true tabular figures, which DM Sans does not.
-- **Never a system font by design.** One exists only as the metric-adjusted fallback if the file
-  fails to load.
+- Guest theme display headings may use the browser's Georgia/serif stack for an editorial contrast.
+  This makes no extra network request. Form controls and operational data keep Figtree.
 - **Sizes:** page title 24px (22px on a profile card), section 15px, figure 25px, body 13.5px, secondary
   13px, small 12px, pills 11.5px; nothing under 11px.
   On a phone the portal's body is 16px, so browsers do not zoom on focus.
-- Sentence case, no tracked capitals. Tabular figures on every number in a table or figure, right
+- Operational copy uses sentence case; a guest theme may use display capitals or tracked small
+  headings. Tabular figures on every number in a table or figure, right
   aligned. Monospace only for voucher codes, IDs and keys, in JetBrains Mono, self-hosted beside
   Figtree, so a code looks the same on every device and on paper.
 
 ## The name in copy
 
 HashiNet, capitalised, in sentences and labels. Lower case only where it is the mark or a name in a
-system: the wordmark, "Runs on hashinet", the portal's signature, the automatic actor in logs, domains,
+system: the wordmark, "Runs on hashinet", the automatic actor in logs, domains,
 addresses and file names.
 
 ## Actions and issues

@@ -26,11 +26,18 @@ voucher agents use email/password.
 ## Network and guest access
 
 `portal_settings` stores draft fields separately from a complete published snapshot. The owner-only
-portal RPC validates and saves the draft, while the public `/wifi/<portal-id>` route reads only
-published fields. Four bundled CSS themes avoid external guest asset hosts. Omada's redirect fields
-are hints for device discovery; the server checks the exact active AP, site, SSID and live client
-before sealing a device ticket. The guest page retries that lookup automatically when the controller
-client list lags behind the redirect. Browsers never submit a trusted MAC directly.
+portal RPC validates copy, theme, layout, logo position, alignment, action labels and button colours;
+the public `/wifi/<portal-id>` route reads only published fields. Four bundled CSS themes provide
+different page compositions without external guest asset hosts. The logo upload route accepts small
+validated raster files into private Supabase Storage under an immutable account-scoped path. The
+authenticated preview reads the draft logo, while a same-origin public route serves only the active
+published logo. Replacing a draft logo cannot alter the live page before publish, and the guest
+never needs direct access to the Storage host. No custom HTML, SVG or owner script is rendered.
+
+Omada's redirect fields are hints for device discovery; the server checks the exact active AP,
+site, SSID and live client before sealing a device ticket. The guest page retries that lookup
+automatically when the controller client list lags behind the redirect. Browsers never submit a
+trusted MAC directly.
 
 
 HashiNet operates a persistent Omada controller separately from the Next.js app. One controller
