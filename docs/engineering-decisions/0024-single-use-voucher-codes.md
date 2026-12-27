@@ -32,6 +32,10 @@ already reserved and used codes without granting access.
 
 The approved production app implements server-generated account-unique codes, encrypted inventory,
 role-scoped staff delivery, bounded redemption attempts, RLS and transactional reservation/confirmation.
+Authenticated staff can copy an unused inventory code. Inventory date filters use the account's
+`Africa/Dar_es_Salaam` calendar days and can select issuance or confirmed use time; filtering is
+applied within the role-scoped database query before pagination. A used code remains visible for
+history but cannot be copied through the unused-code action or redeemed again.
 Offline and isolated database tests verify retries, concurrent reservation and permanent use.
 Hardware acceptance must still verify guest access and enforced expiry on the AP. Add new migrations;
 never rewrite applied history or remove the verified-webhook gate from online checkout.

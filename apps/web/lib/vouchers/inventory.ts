@@ -1,6 +1,7 @@
 import type { getMemberContext } from "@/lib/account/member";
 import { openCredential } from "@/lib/credentials";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { VoucherDateFilter } from "./date-filter";
 
 type Member = NonNullable<Awaited<ReturnType<typeof getMemberContext>>>;
 export type Voucher = {
@@ -20,7 +21,13 @@ export type Voucher = {
 
 export async function voucherInventory(
   member: Member,
-  options: { offset: number; status: string; batchId: string | null; digest: string | null },
+  options: {
+    offset: number;
+    status: string;
+    batchId: string | null;
+    digest: string | null;
+    dateFilter?: VoucherDateFilter;
+  },
 ) {
   const admin = createAdminClient();
   let query = admin
@@ -40,6 +47,9 @@ export async function voucherInventory(
   else if (options.digest === null) query = query.neq("status", "void");
   if (options.batchId !== null) query = query.eq("batch_id", options.batchId);
   if (options.digest !== null) query = query.eq("code_digest", options.digest);
+  const dateColumn = options.dateFilter?.dateType === "used" ? "used_at" : "created_at";
+  if (options.dateFilter?.from) query = query.gte(dateColumn, options.dateFilter.from);
+  if (options.dateFilter?.to) query = query.lt(dateColumn, options.dateFilter.to);
   const { data, error, count } = await query.range(options.offset, options.offset + 49);
   if (error || data === null) throw new Error("Could not load voucher inventory.");
   const ids = [...new Set(data.map((v) => v.created_by))];

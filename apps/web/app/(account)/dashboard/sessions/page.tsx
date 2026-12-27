@@ -10,6 +10,7 @@ export default async function SessionsPage() {
     .select("*", { count: "exact" })
     .eq("account_id", owner.accountId)
     .neq("state", "expired")
+    .neq("state", "checkout")
     .or(`access_expires_at.is.null,access_expires_at.gt.${new Date().toISOString()}`)
     .order("created_at", { ascending: false })
     .order("id")
@@ -18,7 +19,7 @@ export default async function SessionsPage() {
     <>
       <Head
         title="Connected devices"
-        sub="Current guest sessions and controller status. Expired access leaves this list."
+        sub="Current guest sessions and controller status. Checkout and expired sessions stay out of this list."
       />
       <ActivityTable
         kind="sessions"

@@ -11,10 +11,19 @@ const client = {
   active: true,
   rssi: -76,
   signalLevel: 45,
+  trafficDown: 1_200_000,
+  trafficUp: 300_000,
 };
 test("observations use actual signed RSSI rather than a signal percentage", () => {
   assert.deepEqual(clientObservations([client], ap, ssid), [
-    { mac: "10:00:00:00:00:01", ssid, rssiDbm: -76, authStatus: null },
+    {
+      mac: "10:00:00:00:00:01",
+      ssid,
+      rssiDbm: -76,
+      authStatus: null,
+      downloadBytes: 1_200_000,
+      uploadBytes: 300_000,
+    },
   ]);
 });
 test("inactive clients, another AP, another SSID and invalid addresses are excluded", () => {
@@ -36,4 +45,11 @@ test("missing or unsupported RSSI stays unknown without inventing a dBm value", 
   for (const rssi of [null, "-76", 76, 0, -128, -76.5, Number.NaN]) {
     assert.equal(clientObservations([{ ...client, rssi }], ap, ssid)[0]?.rssiDbm, null);
   }
+});
+test("invalid traffic counters remain unavailable instead of becoming zero", () => {
+  for (const trafficDown of [undefined, -1, 1.5, "1000", Number.MAX_SAFE_INTEGER + 1])
+    assert.equal(
+      clientObservations([{ ...client, trafficDown }], ap, ssid)[0]?.downloadBytes,
+      null,
+    );
 });

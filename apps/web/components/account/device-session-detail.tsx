@@ -2,11 +2,18 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Button, Pill } from "@/components/ui/ui";
+import { formatByteCount, formatDataBytes, formatDataCap } from "@/lib/account/device-usage";
 import { deviceVisitBuckets } from "@/lib/account/device-visit-chart";
 import { formatDateTime, formatDuration } from "@/lib/money";
 
 type Row = Record<string, unknown>;
 type Detail = { session: Row; context: Row; starts: string[]; historyAvailable: boolean };
+type Usage = {
+  usage: { downloadBytes: number; uploadBytes: number } | null;
+  deviceName: string | null;
+  dataCapMb: number | null;
+  checkedAt: string;
+};
 
 function record(value: unknown): Row | null {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -56,6 +63,9 @@ export function DeviceSessionDetail({
   const [detail, setDetail] = useState<Detail | null>(null);
   const [period, setPeriod] = useState<7 | 30>(7);
   const [loading, setLoading] = useState(true);
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const [usageLoading, setUsageLoading] = useState(true);
+  const [usageError, setUsageError] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
@@ -90,6 +100,52 @@ export function DeviceSessionDetail({
     [sessionId],
   );
 
+  const loadUsage = useCallback(
+    async (signal?: AbortSignal) => {
+      setUsageLoading(true);
+      setUsageError("");
+      const response = await fetch(`/api/account/sessions/${encodeURIComponent(sessionId)}/usage`, {
+        cache: "no-store",
+        signal,
+      }).catch(() => null);
+      if (signal?.aborted) return;
+      const body = response === null ? null : record(await response.json().catch(() => null));
+      if (signal?.aborted) return;
+      const reading = body?.usage === null ? null : record(body?.usage);
+      const deviceName = body?.deviceName;
+      const dataCapMb = body?.dataCapMb;
+      if (
+        response === null ||
+        !response.ok ||
+        (reading !== null &&
+          (!Number.isSafeInteger(reading.downloadBytes) ||
+            !Number.isSafeInteger(reading.uploadBytes) ||
+            (reading.downloadBytes as number) < 0 ||
+            (reading.uploadBytes as number) < 0)) ||
+        (dataCapMb !== null && (!Number.isSafeInteger(dataCapMb) || (dataCapMb as number) <= 0)) ||
+        (deviceName !== null && (typeof deviceName !== "string" || deviceName.length > 100)) ||
+        typeof body?.checkedAt !== "string"
+      ) {
+        setUsageError(typeof body?.error === "string" ? body.error : "Could not load data usage.");
+      } else {
+        setUsage({
+          usage:
+            reading === null
+              ? null
+              : {
+                  downloadBytes: reading.downloadBytes as number,
+                  uploadBytes: reading.uploadBytes as number,
+                },
+          deviceName: deviceName as string | null,
+          dataCapMb: dataCapMb as number | null,
+          checkedAt: body.checkedAt as string,
+        });
+      }
+      setUsageLoading(false);
+    },
+    [sessionId],
+  );
+
   useEffect(() => {
     const element = dialog.current;
     previousFocus.current =
@@ -97,13 +153,14 @@ export function DeviceSessionDetail({
     element?.showModal();
     const controller = new AbortController();
     void load(controller.signal);
+    void loadUsage(controller.signal);
     return () => {
       controller.abort();
       if (closeTimer.current !== null) clearTimeout(closeTimer.current);
       element?.close();
       if (previousFocus.current?.isConnected) previousFocus.current.focus();
     };
-  }, [load]);
+  }, [load, loadUsage]);
 
   function close() {
     if (closing) return;
@@ -135,6 +192,7 @@ export function DeviceSessionDetail({
     } else {
       setActionMessage("Controller cutoff requested. The status will update after confirmation.");
       await load();
+      void loadUsage();
       onChanged();
     }
     setActionBusy(false);
@@ -219,6 +277,17 @@ export function DeviceSessionDetail({
             <section className="device-detail-section" aria-labelledby="device-connection-heading">
               <h3 id="device-connection-heading">Connection</h3>
               <dl className="device-detail-facts">
+                <Field
+                  label="Device name"
+                  value={
+                    usage?.deviceName ??
+                    (usageError
+                      ? "Unavailable"
+                      : usageLoading
+                        ? "Checking controller…"
+                        : "Not reported by controller")
+                  }
+                />
                 <Field label="IP address at activation" value={text(context.omada_client_ip)} />
                 <Field label="WiFi frequency at activation" value={band} />
                 <Field label="Access point" value={text(row.access_point_name)} />
@@ -235,6 +304,71 @@ export function DeviceSessionDetail({
                 <Field label="Last seen" value={date(row.last_seen_at)} />
                 <Field label="Controller checked" value={date(row.connection_checked_at)} />
               </dl>
+            </section>
+
+            <section className="device-detail-section" aria-labelledby="device-usage-heading">
+              <div className="device-detail-section-head">
+                <div>
+                  <h3 id="device-usage-heading">Data used</h3>
+                  <p className="note">Download and upload on the current WiFi connection.</p>
+                </div>
+                <Button busy={usageLoading} onClick={() => void loadUsage()}>
+                  Refresh usage
+                </Button>
+              </div>
+              {usage?.usage ? (
+                <>
+                  <p className="device-usage-total">
+                    {formatDataBytes(usage.usage.downloadBytes + usage.usage.uploadBytes)}
+                  </p>
+                  <dl className="device-detail-facts device-usage-directions">
+                    <Field
+                      label="Downloaded"
+                      value={
+                        <>
+                          {formatDataBytes(usage.usage.downloadBytes)}
+                          <span className="device-usage-bytes">
+                            {formatByteCount(usage.usage.downloadBytes)}
+                          </span>
+                        </>
+                      }
+                    />
+                    <Field
+                      label="Uploaded"
+                      value={
+                        <>
+                          {formatDataBytes(usage.usage.uploadBytes)}
+                          <span className="device-usage-bytes">
+                            {formatByteCount(usage.usage.uploadBytes)}
+                          </span>
+                        </>
+                      }
+                    />
+                  </dl>
+                  <p className="note">Controller reading: {date(usage.checkedAt)}</p>
+                </>
+              ) : usageLoading && usage === null ? (
+                <p className="note" role="status">
+                  Checking data usage…
+                </p>
+              ) : usage !== null ? (
+                <p className="note">
+                  Current usage is unavailable. The device may be disconnected or the controller may
+                  be unreachable.
+                </p>
+              ) : null}
+              {usage !== null ? (
+                <p className="device-usage-cap">
+                  {usage.dataCapMb === null
+                    ? "No data cap set"
+                    : `Package data cap: ${formatDataCap(usage.dataCapMb)}`}
+                </p>
+              ) : null}
+              {usageError ? (
+                <p className="form-error" role="alert">
+                  {usageError}
+                </p>
+              ) : null}
             </section>
 
             <section className="device-detail-section" aria-labelledby="device-visits-heading">

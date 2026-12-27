@@ -310,13 +310,23 @@ export async function runNetworkOperation(operationId: string) {
     if (kind === "refresh_clients") {
       const clients = connected ? await api.clients(siteId) : [],
         seenAt = new Date().toISOString();
+      const observations = clientObservations(clients, deviceMac, ap.ssid_name);
       const { error: observationError } = await admin.rpc("record_controller_clients", {
         target_access_point_id: apId,
         target_observed_at: seenAt,
-        target_clients: clientObservations(clients, deviceMac, ap.ssid_name),
+        target_clients: observations,
       });
       if (observationError)
         throw new OmadaError(null, "The client observations could not be saved.");
+      if (connected) {
+        const { error: trafficError } = await admin.rpc("record_guest_traffic", {
+          target_access_point_id: apId,
+          target_observed_at: seenAt,
+          target_clients: observations,
+        });
+        if (trafficError)
+          throw new OmadaError(null, "The client traffic observations could not be saved.");
+      }
       if (!connected) throw new OmadaWaiting("The controller reports this AP offline.");
       await finish("succeeded", null);
       return;

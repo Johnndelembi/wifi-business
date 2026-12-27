@@ -131,7 +131,7 @@ export function ActivityTable({
             const now = Date.now();
             setRows((current) => {
               const visible = current.filter((row) => {
-                if (row.state === "expired") return false;
+                if (row.state === "expired" || row.state === "checkout") return false;
                 if (typeof row.access_expires_at !== "string") return true;
                 const deadline = Date.parse(row.access_expires_at);
                 return !Number.isFinite(deadline) || deadline > now;
@@ -275,7 +275,6 @@ export function ActivityTable({
             <option value="access_pending">Waiting for controller</option>
             <option value="revocation_pending">Unauthenticating</option>
             <option value="unauthenticated">Unauthenticated</option>
-            <option value="checkout">Checkout</option>
           </select>
         )}
         <Button type="submit" disabled={busy}>

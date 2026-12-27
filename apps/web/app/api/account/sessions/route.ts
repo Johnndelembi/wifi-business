@@ -22,7 +22,6 @@ export async function GET(request: Request) {
       "revocation_pending",
       "unauthenticated",
       "access_pending",
-      "checkout",
     ].includes(status)
   ) {
     return Response.json({ error: "Invalid session filters." }, { status: 400 });
@@ -32,6 +31,7 @@ export async function GET(request: Request) {
     .select("*", { count: "exact" })
     .eq("account_id", owner.accountId)
     .neq("state", "expired")
+    .neq("state", "checkout")
     .or(`access_expires_at.is.null,access_expires_at.gt.${new Date().toISOString()}`)
     .order("created_at", { ascending: false })
     .order("id");

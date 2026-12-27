@@ -3,6 +3,7 @@ import { integerValue, record, stringValue } from "@/lib/account/owner";
 import { sealCredential } from "@/lib/credentials";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateVoucherCode, voucherDigest } from "@/lib/vouchers/codes";
+import { parseVoucherDateFilter } from "@/lib/vouchers/date-filter";
 import { voucherInventory } from "@/lib/vouchers/inventory";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -16,17 +17,29 @@ export async function GET(request: Request) {
   const offset = Number(params.get("offset") ?? 0),
     status = params.get("status") ?? "";
   const batchId = params.get("batchId");
+  const dateFilter = parseVoucherDateFilter(
+    params.get("dateType"),
+    params.get("from"),
+    params.get("to"),
+  );
   if (
     !Number.isSafeInteger(offset) ||
     offset < 0 ||
     offset > 1_000_000 ||
     !["", "unused", "redeeming", "used", "void"].includes(status) ||
-    (batchId !== null && !UUID.test(batchId))
+    (batchId !== null && !UUID.test(batchId)) ||
+    dateFilter === null
   ) {
     return Response.json({ error: "Invalid voucher filters." }, { status: 400 });
   }
   try {
-    const result = await voucherInventory(member, { offset, status, batchId, digest: null });
+    const result = await voucherInventory(member, {
+      offset,
+      status,
+      batchId,
+      digest: null,
+      dateFilter,
+    });
     return Response.json(result, { headers: PRIVATE });
   } catch {
     return Response.json(

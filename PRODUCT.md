@@ -42,7 +42,10 @@ MFA is not required. See [ADR-0019](docs/engineering-decisions/0019-account-owne
    only after confirmation. Retries cannot extend that deadline (ADR-0025).
    Used codes cannot be reused, including after expiry (ADR-0024).
 8. Owners can see account usage, visitors, voucher sales and payment dashboards. Agents see only
-   their own voucher desk and sales.
+   their own voucher desk and sales. Overview counts all distinct guest WiFi devices ever
+   confirmed by the controller. Daily, weekly and monthly filters apply to revenue and measured
+   guest data usage; data starts at the first valid controller sample and does not backfill old
+   traffic.
 9. Owners inspect all account transactions with status/date/search filters and details.
 10. Owners choose four visibly different captive-portal layouts: New Year, Coastline, Night Market
     or Hearth. They can upload their own logo, place it left, center or right, or hide it; align text;
@@ -55,8 +58,10 @@ MFA is not required. See [ADR-0019](docs/engineering-decisions/0019-account-owne
     from Omada's redirect and live client list before redeeming a voucher or starting payment.
 11. Owners see fresh device signal in dBm, online/offline/unknown observations, activation and
     last-seen times. They can unauthenticate a device; controller cutoff is confirmed separately
-    from an elapsed deadline. Connected Devices omits expired sessions while retaining history.
-    Overview income includes each successfully used voucher once.
+    from an elapsed deadline. Connected Devices omits checkout and expired sessions while retaining history.
+    Its detail view shows the controller-reported device name, live data usage in MB or GB, exact
+    download/upload bytes, and the package cap when set. Overview income includes each successfully
+    used voucher once.
 12. Owners save a device's MAC/IP, package and AP in Device binding, then deliberately authorize
     its package without payment. Saving grants nothing; live device verification and controller
     confirmation are required. Agents cannot bind devices. Manual bindings do not count as sales.
@@ -84,6 +89,9 @@ guest SSID/portal, refresh clients and manage compatible firmware.
 Connected-device pagination/detail, complimentary time offers and unused-voucher deletion are
 implemented, with authenticated visual review and live AP acceptance pending. The owner approved
 applying the free-time and voucher-deletion schema to hosted Supabase on 26 December 2026.
+Live connected-device usage is implemented locally; earlier session traffic totals are not reconstructed.
+The new Overview period cards and observed daily traffic ledger are implemented. The additive
+hosted schema was applied at the owner's request on 27 December 2026; live data review is pending.
 
 The local API connection, guest SSID/portal readback and Hotspot Operator login were verified on
 Omada 6.3.0.112 using temporary fixtures without changing the AP. The pilot EAP110-Outdoor EU V3.20

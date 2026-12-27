@@ -26,9 +26,18 @@ traffic volume because those measurements are not stored. The owner-scoped detai
 both the session view and its underlying context by account and session ID; no detail is loaded
 for another account.
 
-Connected Devices lists only sessions that have not expired. Exclude an explicit expired state and
-any elapsed access deadline from its first page, filtered pages and totals. Refresh at the visible
-deadline so the row leaves the list promptly. Retain expired session history for guest records and
+For an active connection, the detail drawer may request Omada's current per-client `trafficDown`
+and `trafficUp` byte counters. Match the owner-owned session's site, AP, SSID and device MAC before
+returning only the numeric reading and controller-reported device name. Display their sum in decimal
+MB or GB and show exact download/upload byte counters separately. Read the immutable package data
+cap snapshot from the corresponding entitlement; a
+missing cap does not hide usage. The reading describes the current WiFi connection and is not a
+stored lifetime or entitlement total. If Omada cannot provide an exact active client and valid
+counters, show unavailable rather than zero. The owner can refresh this read-only measurement.
+
+Connected Devices excludes checkout and expired sessions. Exclude those states and any elapsed
+access deadline from its first page, filtered pages and totals. Refresh at the visible deadline so
+the row leaves the list promptly. Retain checkout and expired session history for guest records and
 the device's access-start chart.
 
 Overview income combines gross successful live mobile-money payments with the snapshotted price
@@ -53,3 +62,4 @@ existing records without redeeming another voucher, disconnecting a guest or ini
 
 Reference: [Omada RSSI measurement](https://support.omadanetworks.com/my/document/13257/).
 Radio ID mapping: [Omada external portal API](https://support.omadanetworks.com/cz/document/132060/).
+Client traffic units and connection scope: [Omada AP user guide](https://static.tp-link.com/upload/manual/2025/202509/20250905/1910013169_Access%20Point%20User%20Guide_REV5.2.0.pdf#page=66).

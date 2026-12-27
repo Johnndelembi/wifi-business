@@ -135,6 +135,7 @@ export type Column = [heading: string, numeric?: boolean];
 export interface Row {
   key: string;
   cells: ReactNode[];
+  className?: string;
   /** Opens the row's page. */
   href?: string;
 }
@@ -186,7 +187,9 @@ export function Table({
           row.href ? (
             <LinkedRow key={row.key} row={row} cells={cells} />
           ) : (
-            <tr key={row.key}>{cells(row.cells)}</tr>
+            <tr key={row.key} className={row.className}>
+              {cells(row.cells)}
+            </tr>
           ),
         )}
       </tbody>
@@ -208,7 +211,7 @@ function LinkedRow({ row, cells }: { row: Row; cells: (row: ReactNode[]) => Reac
   return (
     // biome-ignore lint/a11y/useSemanticElements: a table row cannot be an anchor
     <tr
-      className="go"
+      className={`go ${row.className ?? ""}`.trim()}
       tabIndex={0}
       role="link"
       onClick={go}

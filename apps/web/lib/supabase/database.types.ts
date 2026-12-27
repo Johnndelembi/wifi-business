@@ -462,6 +462,18 @@ export type Database = {
         Partial<GuestDeviceSessionRow>,
         Partial<GuestDeviceSessionRow>
       >;
+      account_daily_data_usage: TableDefinition<
+        {
+          account_id: string;
+          day: string;
+          download_bytes: number;
+          upload_bytes: number;
+          first_observed_at: string;
+          last_observed_at: string;
+        },
+        Record<string, never>,
+        Record<string, never>
+      >;
       payments: TableDefinition<PaymentRow, Partial<PaymentRow>, Partial<PaymentRow>>;
       device_access_authorizations: TableDefinition<
         DeviceAccessAuthorizationRow,
@@ -652,6 +664,23 @@ export type Database = {
             ssid: string;
             rssiDbm: number | null;
             authStatus: number | null;
+            downloadBytes: number | null;
+            uploadBytes: number | null;
+          }[];
+        };
+        Returns: number;
+      };
+      record_guest_traffic: {
+        Args: {
+          target_access_point_id: string;
+          target_observed_at: string;
+          target_clients: {
+            mac: string;
+            ssid: string;
+            rssiDbm: number | null;
+            authStatus: number | null;
+            downloadBytes: number | null;
+            uploadBytes: number | null;
           }[];
         };
         Returns: number;
@@ -752,6 +781,10 @@ export type Database = {
         Returns: string;
       };
       owner_overview: { Args: Record<string, never>; Returns: Record<string, unknown> };
+      owner_period_metrics: {
+        Args: { target_period: "day" | "week" | "month" };
+        Returns: Record<string, unknown>;
+      };
       save_account_profile: {
         Args: { target_full_name: string; target_business_name: string };
         Returns: boolean;

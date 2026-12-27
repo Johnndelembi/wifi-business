@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- My vouchers now shades unused rows green and used rows red in both themes, with Copy code beside
+  each unused voucher. Calendar filters can select Created or Used date and an inclusive Tanzania
+  day range; both the inventory and exact-code search apply dates before pagination.
+- Overview now has an all-time count of distinct controller-confirmed guest devices, measured
+  guest data usage, and revenue for Today, This week or This month. The selector applies to usage
+  and revenue; Total users stays all-time. Data usage begins with the first valid controller
+  sample and shows its tracking start rather than inventing earlier traffic. Revenue keeps the
+  existing live-payment and used-voucher rules. The additive hosted migration was applied at the
+  owner's request after disposable database contracts passed; live traffic review remains pending.
+- Connected-device details now show a live Omada download-plus-upload total in MB or GB, exact
+  downloaded/uploaded byte counters, the reported device name, and the package's data cap when
+  one exists. An uncapped connection still shows usage. The owner can refresh the reading;
+  disconnected or unavailable clients show an explicit unavailable state instead of a fabricated
+  zero.
 - My Vouchers now places Delete beside unused codes. Owner and agent scope is enforced in an
   atomic database function; deletion permanently voids the code while retaining the digest and
   audit record. Deleted codes are hidden by default and available under a Deleted filter. A
@@ -16,7 +30,7 @@
   payment or voucher income. Hosted schema was applied at the owner's request; live acceptance is
   pending.
 - Connected devices now shows ten sessions per page with numbered navigation and a short status
-  list. Expired states and elapsed access deadlines are removed from every list page and filter;
+  list. Checkout, expired states and elapsed access deadlines are removed from every list page and filter;
   recorded history remains available for charts. An owner-only sliding detail panel shows the
   stored IP address, WiFi radio band, AP,
   package, signal, activation/expiry and cutoff information. A week/month chart counts that

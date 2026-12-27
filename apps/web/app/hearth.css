@@ -4897,7 +4897,47 @@ body {
   grid-column: 1 / -1;
 }
 .figs.owner-metrics {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.figs.owner-metrics .fig:nth-child(3n + 1) {
+  border-left: 0;
+}
+.figs.owner-metrics .fig:nth-child(n + 4) {
+  border-top: 1px solid var(--border);
+}
+.owner-revenue-fig strong {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.owner-period-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  margin: 12px 0 0;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: var(--secondary);
+}
+.owner-period-switch button {
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  font-size: 12px;
+}
+.owner-period-switch button.selected {
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  font-weight: 700;
+}
+.owner-period-switch button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 .metric-caption {
   margin-top: 2px;
@@ -5240,11 +5280,17 @@ body {
   .figs.owner-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .figs.owner-metrics .fig:nth-child(3) {
-    border-left: 0;
-    border-top: 1px solid var(--border);
+  .figs.owner-metrics .fig {
+    border-left: 1px solid var(--border);
+    border-top: 0;
   }
-  .figs.owner-metrics .fig:nth-child(4) {
+  .figs.owner-metrics .fig:nth-child(3n + 1) {
+    border-left: 1px solid var(--border);
+  }
+  .figs.owner-metrics .fig:nth-child(odd) {
+    border-left: 0;
+  }
+  .figs.owner-metrics .fig:nth-child(n + 3) {
     border-top: 1px solid var(--border);
   }
   .portal-editor {
@@ -5254,6 +5300,18 @@ body {
     position: static;
     width: min(100%, 380px);
     margin-inline: auto;
+  }
+}
+@media (max-width: 560px) {
+  .figs.owner-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .figs.owner-metrics .fig:nth-child(n) {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .figs.owner-metrics .fig:first-child {
+    border-top: 0;
   }
 }
 @media (max-width: 640px) {
@@ -5334,11 +5392,28 @@ body {
 }
 .voucher-filters {
   margin-bottom: 20px;
-  flex-wrap: wrap;
 }
-.voucher-filters .input {
-  width: auto;
-  max-width: 220px;
+.voucher-filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.voucher-filter-fields .field {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.voucher-filter-fields .input {
+  width: 100%;
+  min-width: 0;
+}
+.voucher-filters .form-actions {
+  margin-top: 12px;
+}
+table.stack tbody tr.voucher-row-unused {
+  background: color-mix(in srgb, var(--positive) 11%, transparent);
+}
+table.stack tbody tr.voucher-row-used {
+  background: color-mix(in srgb, var(--destructive) 11%, transparent);
 }
 .portal-access-tabs {
   display: flex;
@@ -5516,6 +5591,35 @@ body {
 .device-detail-facts dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+.device-usage-total {
+  margin: 16px 0 4px;
+  color: var(--foreground);
+  font-size: clamp(28px, 7vw, 38px);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.device-usage-directions {
+  margin-top: 16px;
+}
+.device-usage-bytes {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted-fg);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.device-usage-cap {
+  display: inline-flex;
+  margin: 14px 0 0;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-s);
+  color: var(--foreground);
+  background: var(--secondary);
+  font-size: 12px;
+  font-weight: 600;
 }
 .device-chart-switch {
   display: inline-flex;

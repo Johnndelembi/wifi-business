@@ -4,12 +4,18 @@ export type ClientObservation = {
   ssid: string;
   rssiDbm: number | null;
   authStatus: number | null;
+  downloadBytes: number | null;
+  uploadBytes: number | null;
 };
 
 function mac(value: unknown) {
   if (typeof value !== "string") return null;
   const normalized = value.replaceAll("-", ":").toUpperCase();
   return /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(normalized) ? normalized : null;
+}
+
+function bytes(value: unknown) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
 /** RSSI is a signed dBm reading; Omada's signalLevel percentage is a different measurement. */
@@ -41,6 +47,8 @@ export function clientObservations(clients: Client[], apMac: string, ssid: strin
         typeof client.authStatus === "number" && Number.isInteger(client.authStatus)
           ? client.authStatus
           : null,
+      downloadBytes: bytes(client.trafficDown),
+      uploadBytes: bytes(client.trafficUp),
     });
   }
   return [...result.values()];

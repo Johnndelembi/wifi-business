@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Head, Panel, Pill, Table } from "@/components/ui/ui";
+import { parseOverviewPeriodMetrics } from "@/lib/account/overview-period-metrics";
 import { getOwnerContext } from "@/lib/account/owner";
 import { formatDateTime, formatTzs } from "@/lib/money";
+import { OverviewPeriodCards } from "./overview-period-metrics";
 
 export default async function OverviewPage() {
   const owner = await getOwnerContext();
   if (owner === null) redirect("/dashboard/vouchers/create");
-  const [summary, apResult, payments] = await Promise.all([
+  const [summary, periodResult, apResult, payments] = await Promise.all([
     owner.supabase.rpc("owner_overview", {}),
+    owner.supabase.rpc("owner_period_metrics", { target_period: "day" }),
     owner.supabase
       .from("access_points")
       .select("id,name,model,status,ssid_name")
@@ -49,12 +52,15 @@ export default async function OverviewPage() {
     <>
       {head}
       <section className="figs owner-metrics" aria-label="Account summary">
+        <OverviewPeriodCards
+          initial={periodResult.error ? null : parseOverviewPeriodMetrics(periodResult.data)}
+          fallbackToday={{
+            revenue: n("todayIncomeTzs"),
+            voucher: n("todayVoucherIncomeTzs"),
+            mobile: n("todayMobileMoneyIncomeTzs"),
+          }}
+        />
         {[
-          [
-            "Today’s income",
-            formatTzs(Number(n("todayIncomeTzs"))),
-            `${formatTzs(n("todayVoucherIncomeTzs"))} vouchers · ${formatTzs(n("todayMobileMoneyIncomeTzs"))} mobile money`,
-          ],
           ["Connected now", String(n("connectedDevices")), "Recently confirmed by the controller"],
           [
             "Access points",

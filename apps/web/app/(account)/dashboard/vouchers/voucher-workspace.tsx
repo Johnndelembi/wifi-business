@@ -2,11 +2,51 @@
 
 import Link from "next/link";
 import { type FormEvent, useRef, useState } from "react";
-import { Button, Field, Panel, Pill, Table } from "@/components/ui/ui";
+import { Button, Field, Panel, Pill, Table, useToast } from "@/components/ui/ui";
 import { formatDateTime, formatDuration, formatTzs } from "@/lib/money";
+import type { VoucherDateType } from "@/lib/vouchers/date-filter";
 import type { Voucher } from "@/lib/vouchers/inventory";
 
 type Package = { id: string; name: string; duration_minutes: number; price_tzs: number };
+type InventoryFilters = {
+  code: string;
+  status: string;
+  dateType: VoucherDateType;
+  from: string;
+  to: string;
+};
+const emptyFilters: InventoryFilters = {
+  code: "",
+  status: "",
+  dateType: "created",
+  from: "",
+  to: "",
+};
+
+async function copyText(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    // Some local HTTP browsers block the modern clipboard API; try selection copying below.
+  }
+  const field = document.createElement("textarea");
+  field.value = value;
+  field.style.position = "fixed";
+  field.style.opacity = "0";
+  document.body.append(field);
+  field.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } finally {
+    field.remove();
+  }
+  return copied;
+}
+
 function record(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -68,17 +108,22 @@ export function VoucherWorkspace({
   initialError: string;
   initialHasMore: boolean;
 }) {
+  const toast = useToast();
   const [items, setItems] = useState(initial),
     [generated, setGenerated] = useState<Voucher[]>([]);
   const [packageId, setPackageId] = useState(packages[0]?.id ?? ""),
     [quantity, setQuantity] = useState("1");
   const [status, setStatus] = useState(""),
     [code, setCode] = useState("");
+  const [dateType, setDateType] = useState<VoucherDateType>("created"),
+    [from, setFrom] = useState(""),
+    [to, setTo] = useState("");
   const [error, setError] = useState(initialError),
     [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0),
     [hasMore, setHasMore] = useState(initialHasMore);
   const requestId = useRef<string | null>(null);
+  const appliedFilters = useRef<InventoryFilters>(emptyFilters);
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -103,16 +148,26 @@ export function VoucherWorkspace({
     setGenerated(result);
     requestId.current = null;
   }
-  async function load(nextOffset: number) {
+  async function load(nextOffset: number, filters = appliedFilters.current) {
+    if (filters.from !== "" && filters.to !== "" && filters.from > filters.to) {
+      setError("The From day must be on or before the Through day.");
+      return null;
+    }
     setBusy(true);
     setError("");
-    const params = new URLSearchParams({ offset: String(nextOffset), status });
-    const response = await (code === ""
+    const params = new URLSearchParams({
+      offset: String(nextOffset),
+      status: filters.status,
+      dateType: filters.dateType,
+      from: filters.from,
+      to: filters.to,
+    });
+    const response = await (filters.code === ""
       ? fetch(`/api/account/vouchers?${params}`, { cache: "no-store" })
       : fetch("/api/account/vouchers/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ offset: nextOffset, status, code }),
+          body: JSON.stringify({ offset: nextOffset, ...filters }),
           cache: "no-store",
         })
     ).catch(() => null);
@@ -126,6 +181,7 @@ export function VoucherWorkspace({
     setItems(result);
     setOffset(nextOffset);
     setHasMore(body?.hasMore === true);
+    appliedFilters.current = { ...filters };
     return result;
   }
   async function deleteVoucher(id: string) {
@@ -151,10 +207,18 @@ export function VoucherWorkspace({
     if (refreshed?.length === 0 && offset > 0) await load(Math.max(0, offset - 50));
   }
   async function copyCodes() {
-    try {
-      await navigator.clipboard.writeText(generated.map((v) => v.code).join("\n"));
-    } catch {
+    if (await copyText(generated.map((v) => v.code).join("\n")).catch(() => false)) {
+      toast("Voucher codes copied.");
+    } else {
       setError("Select the codes to copy, or print this batch.");
+    }
+  }
+  async function copyVoucher(code: string) {
+    if (await copyText(code).catch(() => false)) {
+      setError("");
+      toast("Voucher code copied.");
+    } else {
+      setError("Could not copy automatically. Select the six-digit code and copy it.");
     }
   }
   if (mode === "create")
@@ -255,37 +319,88 @@ export function VoucherWorkspace({
   return (
     <Panel title="Voucher inventory" right={<Button onClick={() => window.print()}>Print</Button>}>
       <form
-        className="voucher-filters form-actions"
+        className="voucher-filters"
         onSubmit={(e) => {
           e.preventDefault();
-          void load(0);
+          void load(0, { code, status, dateType, from, to });
         }}
       >
-        <input
-          className="input"
-          aria-label="Search six-digit voucher"
-          inputMode="numeric"
-          pattern="[0-9]{6}"
-          maxLength={6}
-          placeholder="Six-digit code"
-          value={code}
-          onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
-        />
-        <select
-          className="input"
-          aria-label="Voucher use status"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <option value="">All statuses</option>
-          <option value="unused">Unused</option>
-          <option value="redeeming">Connecting</option>
-          <option value="used">Used</option>
-          <option value="void">Deleted</option>
-        </select>
-        <Button busy={busy} type="submit">
-          Apply filters
-        </Button>
+        <div className="voucher-filter-fields">
+          <Field id="voucher-search-code" label="Code">
+            <input
+              className="input"
+              id="voucher-search-code"
+              inputMode="numeric"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              placeholder="Six-digit code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
+            />
+          </Field>
+          <Field id="voucher-filter-status" label="Status">
+            <select
+              className="input"
+              id="voucher-filter-status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              <option value="">All statuses</option>
+              <option value="unused">Unused</option>
+              <option value="redeeming">Connecting</option>
+              <option value="used">Used</option>
+              <option value="void">Deleted</option>
+            </select>
+          </Field>
+          <Field id="voucher-date-type" label="Calendar date">
+            <select
+              className="input"
+              id="voucher-date-type"
+              value={dateType}
+              onChange={(e) => setDateType(e.target.value as VoucherDateType)}
+            >
+              <option value="created">Created date</option>
+              <option value="used">Used date</option>
+            </select>
+          </Field>
+          <Field id="voucher-date-from" label="From day">
+            <input
+              className="input"
+              id="voucher-date-from"
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </Field>
+          <Field id="voucher-date-to" label="Through day">
+            <input
+              className="input"
+              id="voucher-date-to"
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </Field>
+        </div>
+        <div className="form-actions">
+          <Button busy={busy} type="submit">
+            Apply filters
+          </Button>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setCode("");
+              setStatus("");
+              setDateType("created");
+              setFrom("");
+              setTo("");
+              void load(0, emptyFilters);
+            }}
+          >
+            Clear filters
+          </Button>
+        </div>
       </form>
       {error !== "" ? (
         <p className="form-error" role="alert">
@@ -309,13 +424,24 @@ export function VoucherWorkspace({
           ]}
           rows={items.map((v) => ({
             key: v.id,
+            className:
+              v.status === "unused"
+                ? "voucher-row-unused"
+                : v.status === "used"
+                  ? "voucher-row-used"
+                  : undefined,
             cells: [
               <span className="voucher-code-actions" key="code">
                 <strong className="voucher-code">{v.code}</strong>
                 {v.status === "unused" ? (
-                  <Button kind="danger" disabled={busy} onClick={() => void deleteVoucher(v.id)}>
-                    Delete
-                  </Button>
+                  <>
+                    <Button disabled={busy} onClick={() => void copyVoucher(v.code)}>
+                      Copy code
+                    </Button>
+                    <Button kind="danger" disabled={busy} onClick={() => void deleteVoucher(v.id)}>
+                      Delete
+                    </Button>
+                  </>
                 ) : null}
               </span>,
               <span key="package">
@@ -327,7 +453,15 @@ export function VoucherWorkspace({
               formatDateTime(v.createdAt),
               <span key="status">
                 <Pill
-                  kind={v.status === "used" ? "ok" : v.status === "redeeming" ? "wait" : "neutral"}
+                  kind={
+                    v.status === "used"
+                      ? "bad"
+                      : v.status === "unused"
+                        ? "ok"
+                        : v.status === "redeeming"
+                          ? "wait"
+                          : "neutral"
+                  }
                 >
                   {v.status === "redeeming"
                     ? "Connecting"
@@ -337,6 +471,7 @@ export function VoucherWorkspace({
                         ? "Deleted"
                         : "Unused"}
                 </Pill>
+                {v.usedAt ? <small className="sub block">{formatDateTime(v.usedAt)}</small> : null}
                 {v.voidedAt ? (
                   <small className="sub block">{formatDateTime(v.voidedAt)}</small>
                 ) : null}
