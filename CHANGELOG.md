@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compact My vouchers filters on phones: Code and Status share one row, with date controls behind
+  a Dates button that indicates when values are set. Apply and Clear remain visible.
 - Overview now breaks redeemed voucher income down by assigned agent for Today, Week or Month.
   Agents see only their own TZS total and a daily table above My vouchers with the same filters.
   Unused codes and unassigned owner codes do not count as agent income. The additive metric

@@ -5489,12 +5489,74 @@ body {
   flex: 1 1 150px;
   min-width: 0;
 }
+.voucher-filter-date-fields {
+  display: contents;
+}
+.voucher-date-filter-toggle {
+  display: none;
+}
 .voucher-filter-fields .input {
   width: 100%;
   min-width: 0;
 }
 .voucher-filters .form-actions {
   margin-top: 12px;
+}
+@media (max-width: 640px) {
+  .voucher-filters {
+    margin-bottom: 14px;
+  }
+  .voucher-filter-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .voucher-filter-fields .field label {
+    margin-bottom: 3px;
+    font-size: 12px;
+  }
+  .voucher-filter-fields .input {
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .voucher-date-filter-toggle {
+    display: block;
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    background: var(--secondary);
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .voucher-date-filter-toggle[data-active="true"] {
+    border-color: var(--foreground);
+  }
+  .voucher-filter-date-fields {
+    display: none;
+    grid-column: 1 / -1;
+  }
+  .voucher-filter-date-fields[data-open="true"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .voucher-filter-date-fields .field:first-child {
+    grid-column: 1 / -1;
+  }
+  .voucher-filters .form-actions {
+    margin-top: 8px;
+  }
+  .voucher-filters .form-actions .btn {
+    flex: 1 1 0;
+  }
+}
+@media (max-width: 375px) {
+  .voucher-filter-date-fields[data-open="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 table.stack tbody tr.voucher-row-unused {
   background: color-mix(in srgb, var(--positive) 11%, transparent);

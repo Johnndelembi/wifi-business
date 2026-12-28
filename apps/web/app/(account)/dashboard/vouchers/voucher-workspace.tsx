@@ -163,6 +163,7 @@ export function VoucherWorkspace({
   const [dateType, setDateType] = useState<VoucherDateType>("created"),
     [from, setFrom] = useState(""),
     [to, setTo] = useState("");
+  const [dateFiltersOpen, setDateFiltersOpen] = useState(false);
   const [error, setError] = useState(initialError),
     [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0),
@@ -512,36 +513,52 @@ export function VoucherWorkspace({
               <option value="void">Deleted</option>
             </select>
           </Field>
-          <Field id="voucher-date-type" label="Calendar date">
-            <select
-              className="input"
-              id="voucher-date-type"
-              value={dateType}
-              onChange={(e) => setDateType(e.target.value as VoucherDateType)}
-            >
-              <option value="created">Created date</option>
-              <option value="used">Used date</option>
-            </select>
-          </Field>
-          <Field id="voucher-date-from" label="From day">
-            <input
-              className="input"
-              id="voucher-date-from"
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </Field>
-          <Field id="voucher-date-to" label="Through day">
-            <input
-              className="input"
-              id="voucher-date-to"
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </Field>
+          <button
+            className="voucher-date-filter-toggle"
+            type="button"
+            aria-controls="voucher-date-fields"
+            aria-expanded={dateFiltersOpen}
+            data-active={dateType !== "created" || from !== "" || to !== ""}
+            onClick={() => setDateFiltersOpen((open) => !open)}
+          >
+            Dates{dateType !== "created" || from !== "" || to !== "" ? " · Set" : ""}
+          </button>
+          <div
+            className="voucher-filter-date-fields"
+            id="voucher-date-fields"
+            data-open={dateFiltersOpen}
+          >
+            <Field id="voucher-date-type" label="Calendar date">
+              <select
+                className="input"
+                id="voucher-date-type"
+                value={dateType}
+                onChange={(e) => setDateType(e.target.value as VoucherDateType)}
+              >
+                <option value="created">Created date</option>
+                <option value="used">Used date</option>
+              </select>
+            </Field>
+            <Field id="voucher-date-from" label="From day">
+              <input
+                className="input"
+                id="voucher-date-from"
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </Field>
+            <Field id="voucher-date-to" label="Through day">
+              <input
+                className="input"
+                id="voucher-date-to"
+                type="date"
+                value={to}
+                min={from || undefined}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </Field>
+          </div>
         </div>
         <div className="form-actions">
           <Button busy={busy} type="submit">
@@ -555,6 +572,7 @@ export function VoucherWorkspace({
               setDateType("created");
               setFrom("");
               setTo("");
+              setDateFiltersOpen(false);
               void load(0, emptyFilters);
             }}
           >
