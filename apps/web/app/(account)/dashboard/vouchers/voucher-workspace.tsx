@@ -337,6 +337,7 @@ export function VoucherWorkspace({
   }
   async function copyCodes() {
     if (await copyText(generated.map((v) => v.code).join("\n")).catch(() => false)) {
+      setError("");
       toast("Voucher codes copied.");
     } else {
       setError("Select the codes to copy, or print this batch.");
@@ -350,133 +351,225 @@ export function VoucherWorkspace({
       setError("Could not copy automatically. Select the six-digit code and copy it.");
     }
   }
-  if (mode === "create")
+  if (mode === "create") {
+    const selectedPackage = packages.find((p) => p.id === packageId);
+    const count = Number(quantity);
+    const validCount = Number.isInteger(count) && count >= 1 && count <= 50;
+    const result = generated[0];
+    const changeQuantity = (difference: number) => {
+      const current = validCount ? count : 1;
+      setQuantity(String(Math.max(1, Math.min(50, current + difference))));
+      requestId.current = null;
+    };
     return (
-      <div className="owner-grid">
-        <Panel title="Choose a package">
-          <form className="form voucher-create-form" onSubmit={(event) => void generate(event)}>
-            <fieldset className="guest-packages" disabled={busy}>
-              <legend>Voucher package</legend>
-              {packages.map((p) => (
-                <label className="public-package-choice" key={p.id}>
-                  <input
-                    name="packageId"
-                    type="radio"
-                    checked={packageId === p.id}
-                    value={p.id}
-                    onChange={() => {
-                      setPackageId(p.id);
-                      requestId.current = null;
-                    }}
-                    required
-                  />
-                  <span>
-                    <b>{p.name}</b>
-                    <small>{formatDuration(p.duration_minutes)} · One use · One device</small>
-                    <b>{formatTzs(p.price_tzs)}</b>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            {packages.length === 0 ? (
-              <p>Create an active package before generating vouchers.</p>
-            ) : null}
-            <Field
-              id="voucher-quantity"
-              label="Quantity"
-              hint="Generate between 1 and 50 six-digit access codes."
-            >
-              <input
-                className="input"
-                id="voucher-quantity"
-                type="number"
-                min="1"
-                max="50"
-                step="1"
-                value={quantity}
-                onChange={(e) => {
-                  setQuantity(e.target.value);
-                  requestId.current = null;
+      <div className="voucher-create-page">
+        {result ? (
+          <Panel
+            className="voucher-result-panel"
+            title={`${generated.length} ${generated.length === 1 ? "voucher" : "vouchers"} ready`}
+            right={
+              <button
+                className="link"
+                type="button"
+                onClick={() => {
+                  setGenerated([]);
+                  setError("");
                 }}
-                required
-              />
-            </Field>
+              >
+                Create another batch
+              </button>
+            }
+          >
+            <div className="voucher-result-summary">
+              <strong>{result.packageName}</strong>
+              <span>{formatDuration(result.durationMinutes)} per code</span>
+              <b>{formatTzs(result.priceTzs)} each</b>
+            </div>
+            <div className="form-actions voucher-result-actions">
+              <Button kind="primary" onClick={() => void copyCodes()}>
+                {generated.length === 1 ? "Copy code" : "Copy all codes"}
+              </Button>
+              <Button onClick={() => window.print()}>Print codes</Button>
+            </div>
+            {agentsError ? (
+              <p className="form-error" role="alert">
+                Could not load voucher agents. Refresh to transfer this batch.
+              </p>
+            ) : agents.length === 0 ? (
+              <p className="voucher-result-assignment">
+                <Link className="link" href="/dashboard/agents">
+                  Add an agent
+                </Link>{" "}
+                to transfer these codes.
+              </p>
+            ) : (
+              <div className="voucher-transfer-controls voucher-result-transfer">
+                <Field
+                  id="generated-transfer-agent"
+                  label={
+                    result.assignedToName ? "Reassign batch to agent" : "Assign batch to agent"
+                  }
+                >
+                  <select
+                    className="input"
+                    id="generated-transfer-agent"
+                    value={targetAgentId}
+                    onChange={(event) => setTargetAgentId(event.target.value)}
+                  >
+                    {agents.map((agent) => (
+                      <option key={agent.membershipId} value={agent.membershipId}>
+                        {agent.name} {agent.email ? `· ${agent.email}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Button busy={busy} onClick={() => void transferGenerated()}>
+                  {result.assignedToName ? "Reassign batch" : "Transfer batch"}
+                </Button>
+              </div>
+            )}
+            {result.assignedToName ? (
+              <p className="voucher-result-assignment">
+                Assigned to <strong>{result.assignedToName}</strong>
+              </p>
+            ) : null}
             {error !== "" ? (
               <p className="form-error" role="alert">
                 {error}
               </p>
             ) : null}
-            <Button busy={busy} disabled={packages.length === 0} kind="primary" type="submit">
-              Generate vouchers
-            </Button>
-          </form>
-        </Panel>
-        <Panel title={generated.length ? "Your voucher codes" : "From code to connection"}>
-          {generated.length ? (
-            <>
-              <div className="voucher-print-grid">
-                {generated.map((v) => (
-                  <div className="voucher-print-ticket" key={v.id}>
-                    <strong>{v.code}</strong>
-                    <span>
-                      {v.packageName} · {formatDuration(v.durationMinutes)}
-                    </span>
-                    <small>One use · One device</small>
-                  </div>
-                ))}
-              </div>
-              <div className="form-actions">
-                <Button onClick={() => void copyCodes()}>Copy codes</Button>
-                <Button onClick={() => window.print()}>Print codes</Button>
-                <Link className="link" href="/dashboard/vouchers">
-                  View vouchers
-                </Link>
-              </div>
-              {generated[0]?.assignedToName ? (
-                <p className="note">Currently assigned to {generated[0].assignedToName}.</p>
-              ) : null}
-              {agentsError ? (
-                <p className="form-error" role="alert">
-                  Could not load voucher agents. Refresh to transfer this batch.
-                </p>
-              ) : agents.length === 0 ? (
-                <p className="note">
-                  <Link href="/dashboard/agents">Add an agent</Link> to transfer this batch.
-                </p>
-              ) : (
-                <div className="voucher-transfer-controls">
-                  <Field id="generated-transfer-agent" label="Transfer this batch to">
-                    <select
-                      className="input"
-                      id="generated-transfer-agent"
-                      value={targetAgentId}
-                      onChange={(event) => setTargetAgentId(event.target.value)}
-                    >
-                      {agents.map((agent) => (
-                        <option key={agent.membershipId} value={agent.membershipId}>
-                          {agent.name} {agent.email ? `· ${agent.email}` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Button busy={busy} onClick={() => void transferGenerated()}>
-                    Transfer all {generated.length} vouchers
-                  </Button>
+            <div className="voucher-print-grid">
+              {generated.map((v) => (
+                <div className="voucher-print-ticket" key={v.id}>
+                  <strong>{v.code}</strong>
+                  <small>
+                    {v.packageName} · {formatDuration(v.durationMinutes)} · {formatTzs(v.priceTzs)}
+                  </small>
                 </div>
-              )}
-            </>
-          ) : (
-            <ol className="voucher-journey">
-              <li>Select a package and quantity.</li>
-              <li>Hand out the six-digit codes.</li>
-              <li>Guests enter a code on your WiFi page.</li>
-              <li>HashiNet connects each device after controller confirmation.</li>
-              <li>A used code cannot be redeemed again.</li>
-            </ol>
-          )}
-        </Panel>
+              ))}
+            </div>
+          </Panel>
+        ) : (
+          <Panel className="voucher-create-panel" title="New batch">
+            {packages.length === 0 ? (
+              <div className="voucher-create-empty">
+                {error !== "" ? (
+                  <>
+                    <p className="form-error" role="alert">
+                      {error}
+                    </p>
+                    <Button onClick={() => window.location.reload()}>Try again</Button>
+                  </>
+                ) : (
+                  <>
+                    <p>Create a package before making voucher codes.</p>
+                    <Link className="btn primary" href="/dashboard/packages">
+                      Go to packages
+                    </Link>
+                  </>
+                )}
+              </div>
+            ) : (
+              <form className="voucher-create-form" onSubmit={(event) => void generate(event)}>
+                <fieldset className="voucher-package-picker" disabled={busy}>
+                  <legend>Package</legend>
+                  <div className="voucher-package-grid">
+                    {packages.map((p) => (
+                      <label className="voucher-package-choice" key={p.id}>
+                        <input
+                          name="packageId"
+                          type="radio"
+                          checked={packageId === p.id}
+                          value={p.id}
+                          onChange={() => {
+                            setPackageId(p.id);
+                            requestId.current = null;
+                          }}
+                          required
+                        />
+                        <span>
+                          <strong>{p.name}</strong>
+                          <small>{formatDuration(p.duration_minutes)} per code</small>
+                          <b>{formatTzs(p.price_tzs)}</b>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="voucher-create-review">
+                  <Field id="voucher-quantity" label="Number of codes" hint="1 to 50 per batch">
+                    <div className="voucher-quantity-control">
+                      <button
+                        aria-label="Decrease quantity"
+                        type="button"
+                        disabled={busy || (validCount && count <= 1)}
+                        onClick={() => changeQuantity(-1)}
+                      >
+                        −
+                      </button>
+                      <input
+                        className="input"
+                        id="voucher-quantity"
+                        type="number"
+                        inputMode="numeric"
+                        min="1"
+                        max="50"
+                        step="1"
+                        value={quantity}
+                        onChange={(event) => {
+                          setQuantity(event.target.value);
+                          requestId.current = null;
+                        }}
+                        disabled={busy}
+                        required
+                      />
+                      <button
+                        aria-label="Increase quantity"
+                        type="button"
+                        disabled={busy || (validCount && count >= 50)}
+                        onClick={() => changeQuantity(1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </Field>
+                  <div className="voucher-batch-value" aria-live="polite">
+                    <span>Batch face value</span>
+                    <strong>
+                      {selectedPackage && validCount
+                        ? formatTzs(selectedPackage.price_tzs * count)
+                        : "—"}
+                    </strong>
+                    <small>
+                      {selectedPackage && validCount
+                        ? `${count} × ${formatTzs(selectedPackage.price_tzs)} per code`
+                        : "Choose a package and quantity"}
+                    </small>
+                  </div>
+                </div>
+                {error !== "" ? (
+                  <p className="form-error" role="alert">
+                    {error}
+                  </p>
+                ) : null}
+                <Button
+                  className="voucher-generate-button"
+                  busy={busy}
+                  disabled={!selectedPackage || !validCount}
+                  kind="primary"
+                  type="submit"
+                >
+                  {validCount
+                    ? `Generate ${count} ${count === 1 ? "voucher" : "vouchers"}`
+                    : "Generate vouchers"}
+                </Button>
+              </form>
+            )}
+          </Panel>
+        )}
       </div>
     );
+  }
   return (
     <Panel title="Voucher inventory" right={<Button onClick={() => window.print()}>Print</Button>}>
       <form

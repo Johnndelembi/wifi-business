@@ -107,6 +107,9 @@ addresses and file names.
 - A page is for what has steps to follow, a preview or a result to check: getting a venue online, setting up
   a router, printing vouchers. Settings pages are forms by nature. So a long flow starts
   with a short popup that collects the basics, and its steps then have a page.
+- Owner voucher creation keeps package and quantity in one focused panel, with the batch face value
+  beside the quantity. After issuance, that panel becomes the code result with Copy, Print and
+  transfer actions. A new batch starts from the result, and My vouchers remains one link away.
 - A profile card's actions act on its subject. An action that adds to a list sits at the head of that
   list's own page, as Invite a business does, and never inside a detail page's panel. Add a venue and Add a
   router are the same words in the same place for an owner and for the platform; on the platform each

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Head } from "@/components/ui/ui";
 import { getMemberContext } from "@/lib/account/member";
@@ -18,10 +19,15 @@ export default async function CreateVouchersPage() {
     getVoucherTransferAgents(member),
   ]);
   return (
-    <>
+    <div className="voucher-create-shell">
       <Head
         title="Create vouchers"
-        sub="Choose a package and generate six-digit, single-use access codes."
+        sub="Choose a package and how many codes to make."
+        actions={
+          <Link className="link" href="/dashboard/vouchers">
+            My vouchers
+          </Link>
+        }
       />
       <VoucherWorkspace
         mode="create"
@@ -33,6 +39,6 @@ export default async function CreateVouchersPage() {
         agents={transferAgents.agents}
         agentsError={transferAgents.error}
       />
-    </>
+    </div>
   );
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refocused owner voucher creation on package, quantity and batch face value. Generated codes now
+  replace the form in the same centered workspace, with prominent Copy, Print and agent transfer
+  actions. Empty and error states give a direct next step; the layout adapts to phones and dark mode.
 - Compact My vouchers filters on phones: Code and Status share one row, with date controls behind
   a Dates button that indicates when values are set. Apply and Clear remain visible.
 - Overview now breaks redeemed voucher income down by assigned agent for Today, Week or Month.
