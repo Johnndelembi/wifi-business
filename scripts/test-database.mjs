@@ -37,7 +37,11 @@ for (const file of readdirSync("supabase/migrations")
       insert into public.network_operations(account_id,access_point_id,created_by,kind)
       select account_id,'90000000-0000-4000-8000-000000000002',user_id,'onboard' from public.account_memberships where user_id='90000000-0000-4000-8000-000000000001';`,
     ]);
+  if (file === "20261228120000_owner_voucher_transfers.sql")
+    psql(["-f", "supabase/tests/voucher-transfer-upgrade-before.sql"]);
   psql(["--single-transaction", "-f", `supabase/migrations/${file}`]);
+  if (file === "20261228120000_owner_voucher_transfers.sql")
+    psql(["-f", "supabase/tests/voucher-transfer-upgrade-after.sql"]);
   if (file === "20261223200000_direct_inform_adoption.sql")
     psql([
       "-c",
@@ -63,6 +67,7 @@ psql(["-f", "supabase/tests/device-signal-and-income.sql"]);
 psql(["-f", "supabase/tests/overview-period-metrics.sql"]);
 psql(["-f", "supabase/tests/free-time.sql"]);
 psql(["-f", "supabase/tests/void-vouchers.sql"]);
+psql(["-f", "supabase/tests/voucher-transfers.sql"]);
 psql(["-f", "supabase/tests/revocation-and-bindings.sql"]);
 psql(["-f", "supabase/tests/access-point-removal.sql"]);
 psql(["-f", "supabase/tests/access-point-readoption.sql"]);

@@ -1,5 +1,7 @@
 # Account owners and voucher agents
 
+Agent voucher issuance was superseded by [ADR-0039](0039-owner-issued-voucher-transfers.md) on 28 December 2026. Agents now receive owner-issued vouchers through transfer.
+
 Staff sign-in amendment: [ADR-0026](0026-email-sign-in-for-owners-and-agents.md) replaces the
 phone-login details below. Both owners and agents now use email/password. The account/role
 boundaries remain in force.

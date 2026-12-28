@@ -1,5 +1,5 @@
 import { getMemberContext } from "@/lib/account/member";
-import { integerValue, record, stringValue } from "@/lib/account/owner";
+import { getOwnerContext, integerValue, record, stringValue } from "@/lib/account/owner";
 import { sealCredential } from "@/lib/credentials";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateVoucherCode, voucherDigest } from "@/lib/vouchers/codes";
@@ -53,9 +53,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const member = await getMemberContext();
+  const member = await getOwnerContext();
   if (member === null)
-    return Response.json({ error: "Sign in to generate vouchers." }, { status: 403 });
+    return Response.json({ error: "Only the account owner can create vouchers." }, { status: 403 });
   const body = record(await request.json().catch(() => null));
   const packageId = stringValue(body?.packageId),
     requestId = stringValue(body?.requestId);

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Only owners can create vouchers. Owners can transfer batches or selected unused owner-issued
+  codes to active agents and reassign them with a visible transfer history. Agents now have only
+  My vouchers, where assigned codes appear and can be copied; they cannot delete transferred
+  owner-issued codes. Existing agent-issued vouchers remain with their original agents. Applied
+  the additive assignment migration to hosted Supabase after disposable database tests and
+  verified the schema, permissions and historic agent inventory.
 - My vouchers now shades unused rows green and used rows red in both themes, with Copy code beside
   each unused voucher. Calendar filters can select Created or Used date and an inclusive Tanzania
   day range; both the inventory and exact-code search apply dates before pagination.

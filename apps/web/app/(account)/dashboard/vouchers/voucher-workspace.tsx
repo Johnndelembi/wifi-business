@@ -6,8 +6,15 @@ import { Button, Field, Panel, Pill, Table, useToast } from "@/components/ui/ui"
 import { formatDateTime, formatDuration, formatTzs } from "@/lib/money";
 import type { VoucherDateType } from "@/lib/vouchers/date-filter";
 import type { Voucher } from "@/lib/vouchers/inventory";
+import type { TransferAgent } from "@/lib/vouchers/transfer-agents";
 
 type Package = { id: string; name: string; duration_minutes: number; price_tzs: number };
+type TransferEvent = {
+  id: string;
+  fromName: string | null;
+  toName: string;
+  transferredAt: string;
+};
 type InventoryFilters = {
   code: string;
   status: string;
@@ -52,6 +59,28 @@ function record(value: unknown): Record<string, unknown> | null {
     ? (value as Record<string, unknown>)
     : null;
 }
+function transferEvents(value: unknown): TransferEvent[] | null {
+  if (!Array.isArray(value)) return null;
+  const events: TransferEvent[] = [];
+  for (const item of value) {
+    const event = record(item);
+    if (
+      event === null ||
+      typeof event.id !== "string" ||
+      (event.fromName !== null && typeof event.fromName !== "string") ||
+      typeof event.toName !== "string" ||
+      typeof event.transferredAt !== "string"
+    )
+      return null;
+    events.push({
+      id: event.id,
+      fromName: event.fromName,
+      toName: event.toName,
+      transferredAt: event.transferredAt,
+    });
+  }
+  return events;
+}
 function vouchers(value: unknown): Voucher[] | null {
   if (!Array.isArray(value)) return null;
   const result: Voucher[] = [];
@@ -71,6 +100,11 @@ function vouchers(value: unknown): Voucher[] | null {
         v.status !== "used" &&
         v.status !== "void") ||
       typeof v.issuedBy !== "string" ||
+      (v.assignedMembershipId !== null && typeof v.assignedMembershipId !== "string") ||
+      (v.assignedToName !== null && typeof v.assignedToName !== "string") ||
+      (v.assignedAt !== null && typeof v.assignedAt !== "string") ||
+      typeof v.transferable !== "boolean" ||
+      typeof v.deletable !== "boolean" ||
       typeof v.createdAt !== "string" ||
       (v.usedAt !== null && typeof v.usedAt !== "string") ||
       (v.deviceSessionId !== null && typeof v.deviceSessionId !== "string") ||
@@ -86,6 +120,11 @@ function vouchers(value: unknown): Voucher[] | null {
       priceTzs: v.priceTzs,
       status: v.status,
       issuedBy: v.issuedBy,
+      assignedMembershipId: v.assignedMembershipId,
+      assignedToName: v.assignedToName,
+      assignedAt: v.assignedAt,
+      transferable: v.transferable,
+      deletable: v.deletable,
       createdAt: v.createdAt,
       usedAt: v.usedAt,
       deviceSessionId: v.deviceSessionId,
@@ -101,12 +140,18 @@ export function VoucherWorkspace({
   initial,
   initialError,
   initialHasMore,
+  owner,
+  agents,
+  agentsError,
 }: {
   mode: "create" | "inventory";
   packages: Package[];
   initial: Voucher[];
   initialError: string;
   initialHasMore: boolean;
+  owner: boolean;
+  agents: TransferAgent[];
+  agentsError: boolean;
 }) {
   const toast = useToast();
   const [items, setItems] = useState(initial),
@@ -122,8 +167,15 @@ export function VoucherWorkspace({
     [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0),
     [hasMore, setHasMore] = useState(initialHasMore);
+  const [targetAgentId, setTargetAgentId] = useState(agents[0]?.membershipId ?? "");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [historyVoucher, setHistoryVoucher] = useState<{ id: string; code: string } | null>(null);
+  const [history, setHistory] = useState<TransferEvent[]>([]);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const requestId = useRef<string | null>(null);
   const appliedFilters = useRef<InventoryFilters>(emptyFilters);
+  const historyRequest = useRef(0);
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -181,8 +233,84 @@ export function VoucherWorkspace({
     setItems(result);
     setOffset(nextOffset);
     setHasMore(body?.hasMore === true);
+    setSelectedIds(new Set());
+    setHistoryVoucher(null);
     appliedFilters.current = { ...filters };
     return result;
+  }
+  async function transfer(ids: string[]) {
+    if (busy || targetAgentId === "" || ids.length === 0) {
+      setError("Select unused owner-issued vouchers and an active agent.");
+      return false;
+    }
+    setBusy(true);
+    setError("");
+    const response = await fetch("/api/account/vouchers/transfer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ agentMembershipId: targetAgentId, voucherIds: ids }),
+    }).catch(() => null);
+    const body = response === null ? null : record(await response.json().catch(() => null));
+    setBusy(false);
+    if (response === null || !response.ok || body?.transferred !== ids.length) {
+      setError(typeof body?.error === "string" ? body.error : "Could not transfer these vouchers.");
+      return false;
+    }
+    return true;
+  }
+  async function transferGenerated() {
+    const ids = generated.map((voucher) => voucher.id);
+    if (!(await transfer(ids))) return;
+    const agentName = agents.find((agent) => agent.membershipId === targetAgentId)?.name ?? "Agent";
+    setGenerated((current) =>
+      current.map((voucher) => ({
+        ...voucher,
+        assignedMembershipId: targetAgentId,
+        assignedToName: agentName,
+        assignedAt: new Date().toISOString(),
+      })),
+    );
+    toast(`${ids.length} ${ids.length === 1 ? "voucher" : "vouchers"} assigned to ${agentName}.`);
+  }
+  async function transferSelected() {
+    const ids = [...selectedIds];
+    if (!(await transfer(ids))) return;
+    const agentName = agents.find((agent) => agent.membershipId === targetAgentId)?.name ?? "Agent";
+    toast(`${ids.length} ${ids.length === 1 ? "voucher" : "vouchers"} assigned to ${agentName}.`);
+    await load(offset);
+  }
+  function toggleSelected(id: string) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  async function showHistory(voucher: Voucher) {
+    if (historyVoucher?.id === voucher.id) {
+      setHistoryVoucher(null);
+      return;
+    }
+    setHistoryVoucher({ id: voucher.id, code: voucher.code });
+    setHistory([]);
+    setHistoryError("");
+    setHistoryBusy(true);
+    const requestId = ++historyRequest.current;
+    const response = await fetch(`/api/account/vouchers/${voucher.id}/transfers`, {
+      cache: "no-store",
+    }).catch(() => null);
+    const body = response === null ? null : record(await response.json().catch(() => null));
+    if (requestId !== historyRequest.current) return;
+    const events = transferEvents(body?.events);
+    setHistoryBusy(false);
+    if (response === null || !response.ok || events === null) {
+      setHistoryError(
+        typeof body?.error === "string" ? body.error : "Could not load transfer history.",
+      );
+    } else {
+      setHistory(events);
+    }
   }
   async function deleteVoucher(id: string) {
     if (
@@ -303,6 +431,38 @@ export function VoucherWorkspace({
                   View vouchers
                 </Link>
               </div>
+              {generated[0]?.assignedToName ? (
+                <p className="note">Currently assigned to {generated[0].assignedToName}.</p>
+              ) : null}
+              {agentsError ? (
+                <p className="form-error" role="alert">
+                  Could not load voucher agents. Refresh to transfer this batch.
+                </p>
+              ) : agents.length === 0 ? (
+                <p className="note">
+                  <Link href="/dashboard/agents">Add an agent</Link> to transfer this batch.
+                </p>
+              ) : (
+                <div className="voucher-transfer-controls">
+                  <Field id="generated-transfer-agent" label="Transfer this batch to">
+                    <select
+                      className="input"
+                      id="generated-transfer-agent"
+                      value={targetAgentId}
+                      onChange={(event) => setTargetAgentId(event.target.value)}
+                    >
+                      {agents.map((agent) => (
+                        <option key={agent.membershipId} value={agent.membershipId}>
+                          {agent.name} {agent.email ? `· ${agent.email}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Button busy={busy} onClick={() => void transferGenerated()}>
+                    Transfer all {generated.length} vouchers
+                  </Button>
+                </div>
+              )}
             </>
           ) : (
             <ol className="voucher-journey">
@@ -409,76 +569,195 @@ export function VoucherWorkspace({
       ) : null}
       {items.length === 0 ? (
         <p>
-          No vouchers match. <Link href="/dashboard/vouchers/create">Create vouchers</Link>
+          {owner ? (
+            <>
+              No vouchers match. <Link href="/dashboard/vouchers/create">Create vouchers</Link>
+            </>
+          ) : (
+            "No vouchers have been transferred to you, or none match these filters."
+          )}
         </p>
       ) : (
-        <Table
-          label="Voucher inventory"
-          cols={[
-            ["Code"],
-            ["Package"],
-            ["Price", true],
-            ["Issued by"],
-            ["Created"],
-            ["Use status"],
-          ]}
-          rows={items.map((v) => ({
-            key: v.id,
-            className:
-              v.status === "unused"
-                ? "voucher-row-unused"
-                : v.status === "used"
-                  ? "voucher-row-used"
-                  : undefined,
-            cells: [
-              <span className="voucher-code-actions" key="code">
-                <strong className="voucher-code">{v.code}</strong>
-                {v.status === "unused" ? (
-                  <>
+        <>
+          {owner && items.some((voucher) => voucher.transferable) ? (
+            agentsError ? (
+              <p className="form-error" role="alert">
+                Could not load voucher agents. Refresh to transfer codes.
+              </p>
+            ) : agents.length === 0 ? (
+              <p className="note">
+                <Link href="/dashboard/agents">Add an agent</Link> to transfer unused owner-issued
+                vouchers.
+              </p>
+            ) : (
+              <div className="voucher-transfer-controls voucher-inventory-transfer">
+                <Field id="inventory-transfer-agent" label="Transfer selected vouchers to">
+                  <select
+                    className="input"
+                    id="inventory-transfer-agent"
+                    value={targetAgentId}
+                    onChange={(event) => setTargetAgentId(event.target.value)}
+                  >
+                    {agents.map((agent) => (
+                      <option key={agent.membershipId} value={agent.membershipId}>
+                        {agent.name} {agent.email ? `· ${agent.email}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Button
+                  busy={busy}
+                  disabled={selectedIds.size === 0}
+                  onClick={() => void transferSelected()}
+                >
+                  Transfer {selectedIds.size} selected
+                </Button>
+                <Button
+                  disabled={busy}
+                  onClick={() => {
+                    const eligible = items
+                      .filter((voucher) => voucher.transferable)
+                      .map((voucher) => voucher.id);
+                    setSelectedIds(
+                      selectedIds.size === eligible.length ? new Set() : new Set(eligible),
+                    );
+                  }}
+                >
+                  {selectedIds.size === items.filter((voucher) => voucher.transferable).length
+                    ? "Clear selection"
+                    : "Select all on page"}
+                </Button>
+                <small className="note">
+                  Only unused owner-issued vouchers can be transferred.
+                </small>
+              </div>
+            )
+          ) : null}
+          <Table
+            label="Voucher inventory"
+            cols={[
+              ["Code"],
+              ["Package"],
+              ["Price", true],
+              ["Issued by"],
+              ...(owner ? [["Held by"] as [string]] : []),
+              ["Created"],
+              ["Use status"],
+            ]}
+            rows={items.map((v) => ({
+              key: v.id,
+              className:
+                v.status === "unused"
+                  ? "voucher-row-unused"
+                  : v.status === "used"
+                    ? "voucher-row-used"
+                    : undefined,
+              cells: [
+                <span className="voucher-code-actions" key="code">
+                  {owner && v.transferable && agents.length > 0 ? (
+                    <input
+                      type="checkbox"
+                      aria-label={`Select voucher ${v.code} for transfer`}
+                      checked={selectedIds.has(v.id)}
+                      disabled={busy}
+                      onChange={() => toggleSelected(v.id)}
+                    />
+                  ) : null}
+                  <strong className="voucher-code">{v.code}</strong>
+                  {v.status === "unused" ? (
                     <Button disabled={busy} onClick={() => void copyVoucher(v.code)}>
                       Copy code
                     </Button>
+                  ) : null}
+                  {v.deletable ? (
                     <Button kind="danger" disabled={busy} onClick={() => void deleteVoucher(v.id)}>
                       Delete
                     </Button>
-                  </>
-                ) : null}
-              </span>,
-              <span key="package">
-                {v.packageName}
-                <small className="sub block">{formatDuration(v.durationMinutes)}</small>
-              </span>,
-              formatTzs(v.priceTzs),
-              v.issuedBy,
-              formatDateTime(v.createdAt),
-              <span key="status">
-                <Pill
-                  kind={
-                    v.status === "used"
-                      ? "bad"
-                      : v.status === "unused"
-                        ? "ok"
-                        : v.status === "redeeming"
-                          ? "wait"
-                          : "neutral"
-                  }
-                >
-                  {v.status === "redeeming"
-                    ? "Connecting"
-                    : v.status === "used"
-                      ? "Used"
-                      : v.status === "void"
-                        ? "Deleted"
-                        : "Unused"}
-                </Pill>
-                {v.usedAt ? <small className="sub block">{formatDateTime(v.usedAt)}</small> : null}
-                {v.voidedAt ? (
-                  <small className="sub block">{formatDateTime(v.voidedAt)}</small>
-                ) : null}
-              </span>,
-            ],
-          }))}
-        />
+                  ) : null}
+                </span>,
+                <span key="package">
+                  {v.packageName}
+                  <small className="sub block">{formatDuration(v.durationMinutes)}</small>
+                </span>,
+                formatTzs(v.priceTzs),
+                v.issuedBy,
+                ...(owner
+                  ? [
+                      <span key="holder">
+                        {v.assignedToName ?? "Owner inventory"}
+                        {v.assignedAt ? (
+                          <small className="sub block">Since {formatDateTime(v.assignedAt)}</small>
+                        ) : null}
+                        {v.assignedMembershipId ? (
+                          <Button disabled={busy} onClick={() => void showHistory(v)}>
+                            Transfer history
+                          </Button>
+                        ) : null}
+                      </span>,
+                    ]
+                  : []),
+                formatDateTime(v.createdAt),
+                <span key="status">
+                  <Pill
+                    kind={
+                      v.status === "used"
+                        ? "bad"
+                        : v.status === "unused"
+                          ? "ok"
+                          : v.status === "redeeming"
+                            ? "wait"
+                            : "neutral"
+                    }
+                  >
+                    {v.status === "redeeming"
+                      ? "Connecting"
+                      : v.status === "used"
+                        ? "Used"
+                        : v.status === "void"
+                          ? "Deleted"
+                          : "Unused"}
+                  </Pill>
+                  {v.usedAt ? (
+                    <small className="sub block">{formatDateTime(v.usedAt)}</small>
+                  ) : null}
+                  {v.voidedAt ? (
+                    <small className="sub block">{formatDateTime(v.voidedAt)}</small>
+                  ) : null}
+                </span>,
+              ],
+            }))}
+          />
+          {historyVoucher ? (
+            <section
+              className="voucher-transfer-history"
+              aria-label={`Transfer history for ${historyVoucher.code}`}
+            >
+              <div className="voucher-transfer-history-head">
+                <strong>Transfer history · {historyVoucher.code}</strong>
+                <Button onClick={() => setHistoryVoucher(null)}>Close</Button>
+              </div>
+              {historyBusy ? <p>Loading history…</p> : null}
+              {historyError ? (
+                <p className="form-error" role="alert">
+                  {historyError}
+                </p>
+              ) : null}
+              {!historyBusy && !historyError && history.length === 0 ? (
+                <p>No transfer was recorded for this voucher.</p>
+              ) : null}
+              {history.length > 0 ? (
+                <ol>
+                  {history.map((event) => (
+                    <li key={event.id}>
+                      <b>{event.fromName ?? "Owner inventory"}</b> → <b>{event.toName}</b>
+                      <small className="sub block">{formatDateTime(event.transferredAt)}</small>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+            </section>
+          ) : null}
+        </>
       )}
       <div className="form-actions">
         <Button disabled={busy || offset === 0} onClick={() => void load(Math.max(0, offset - 50))}>

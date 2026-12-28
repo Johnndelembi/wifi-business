@@ -24,7 +24,7 @@ select public.issue_voucher_batch(current_setting('test.void_account')::uuid,
  jsonb_build_object('digest',repeat('b',64),'ciphertext',repeat('x',80)),
  jsonb_build_object('digest',repeat('c',64),'ciphertext',repeat('x',80))));
 select public.issue_voucher_batch(current_setting('test.void_account')::uuid,
- '84000000-0000-4000-8000-000000000002','84000000-0000-4000-8000-000000000007',
+ '84000000-0000-4000-8000-000000000001','84000000-0000-4000-8000-000000000007',
  '84000000-0000-4000-8000-000000000004',jsonb_build_array(
  jsonb_build_object('digest',repeat('d',64),'ciphertext',repeat('x',80))));
 select set_config('test.void_a_id',(select id::text from public.vouchers
@@ -42,6 +42,10 @@ set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
 select set_config('request.jwt.claim.sub','84000000-0000-4000-8000-000000000001',false);
 do $$ declare code_id uuid:=current_setting('test.void_a_id')::uuid; begin
+ if public.transfer_unused_vouchers(
+   (select id from public.account_memberships where user_id='84000000-0000-4000-8000-000000000002'),
+   array[current_setting('test.void_d_id')::uuid])<>1 then
+   raise exception 'Owner could not transfer voucher before deletion check';end if;
  if not public.void_unused_voucher(code_id) then raise exception 'Owner could not delete unused voucher';end if;
  if public.void_unused_voucher(code_id) then raise exception 'Deleted voucher was deleted twice';end if;
  if not exists(select 1 from public.vouchers where id=code_id and status='void'
@@ -49,10 +53,11 @@ do $$ declare code_id uuid:=current_setting('test.void_a_id')::uuid; begin
    then raise exception 'Deleted voucher lost its audit or digest';end if;
 end;$$;
 select set_config('request.jwt.claim.sub','84000000-0000-4000-8000-000000000002',false);
-do $$ declare own_id uuid:=current_setting('test.void_d_id')::uuid;
+do $$ declare transferred_id uuid:=current_setting('test.void_d_id')::uuid;
  other_id uuid:=current_setting('test.void_b_id')::uuid; begin
  if public.void_unused_voucher(other_id) then raise exception 'Agent deleted an owner voucher';end if;
- if not public.void_unused_voucher(own_id) then raise exception 'Agent could not delete their voucher';end if;
+ if public.void_unused_voucher(transferred_id) then
+   raise exception 'Agent deleted a transferred owner voucher';end if;
 end;$$;
 select set_config('request.jwt.claim.sub','84000000-0000-4000-8000-000000000003',false);
 do $$ begin

@@ -5433,6 +5433,8 @@ table.stack tbody tr.voucher-row-used {
   .head,
   .voucher-create-form,
   .voucher-filters,
+  .voucher-transfer-controls,
+  .voucher-transfer-history,
   .form-actions,
   .btn {
     display: none !important;
@@ -5736,8 +5738,52 @@ table.stack tbody tr.voucher-row-used {
   gap: 10px;
   flex-wrap: wrap;
 }
+.voucher-code-actions input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--foreground);
+}
 .voucher-code-actions .btn {
   min-height: 34px;
+}
+.voucher-transfer-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px;
+  margin-top: 16px;
+  background: var(--secondary);
+  border-radius: var(--r);
+}
+.voucher-transfer-controls .field {
+  flex: 1 1 240px;
+  max-width: 380px;
+}
+.voucher-transfer-controls .note {
+  flex-basis: 100%;
+}
+.voucher-inventory-transfer {
+  margin: 0 0 16px;
+}
+.voucher-transfer-history {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+.voucher-transfer-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.voucher-transfer-history ol {
+  padding-left: 22px;
+  margin-top: 12px;
+}
+.voucher-transfer-history li + li {
+  margin-top: 12px;
 }
 .free-time-settings {
   margin-top: 20px;

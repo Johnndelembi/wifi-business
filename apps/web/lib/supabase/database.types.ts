@@ -257,7 +257,21 @@ type VoucherRow = {
   used_at: string | null;
   voided_at: string | null;
   voided_by: string | null;
+  assigned_membership_id: string | null;
+  assigned_at: string | null;
+  assigned_by: string | null;
   created_at: string;
+};
+type VoucherTransferEventRow = {
+  id: string;
+  account_id: string;
+  voucher_id: string;
+  from_membership_id: string | null;
+  to_membership_id: string;
+  from_agent_name: string | null;
+  to_agent_name: string;
+  transferred_by: string;
+  transferred_at: string;
 };
 type BatchRow = {
   id: string;
@@ -482,6 +496,11 @@ export type Database = {
       >;
       vouchers: TableDefinition<VoucherRow, Partial<VoucherRow>, Partial<VoucherRow>>;
       voucher_batches: TableDefinition<BatchRow, Partial<BatchRow>, Partial<BatchRow>>;
+      voucher_transfer_events: TableDefinition<
+        VoucherTransferEventRow,
+        Record<string, never>,
+        Record<string, never>
+      >;
       network_operations: TableDefinition<
         {
           id: string;
@@ -604,6 +623,10 @@ export type Database = {
     };
     Functions: {
       void_unused_voucher: { Args: { target_voucher_id: string }; Returns: boolean };
+      transfer_unused_vouchers: {
+        Args: { target_agent_membership_id: string; target_voucher_ids: string[] };
+        Returns: number;
+      };
       available_free_time: {
         Args: {
           target_account_id: string;

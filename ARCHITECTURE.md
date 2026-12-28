@@ -69,6 +69,12 @@ transactionally locked `unused → redeeming → used` lifecycle. A reserved cod
 to another device. Online checkout snapshots package policies; only a matched, persisted successful
 webhook establishes payment proof. Provider polling and manual paid flags cannot do so.
 
+Only owners issue voucher batches. An owner may assign unused owner-issued codes to an active
+agent. The current assigned membership determines agent inventory access while `created_by` keeps
+the original issuer. Assignment and reassignment lock voucher rows and append an owner-readable
+history; redemption still uses the unchanged account digest and single-use state. Historical
+agent-issued codes are backfilled to their original agent. See ADR-0039.
+
 Both entitlements retain a fixed absolute deadline and send the remaining milliseconds to the
 site's Hotspot Operator API after login. Retrying the same device never extends its deadline.
 Controller confirmation consumes the voucher and marks

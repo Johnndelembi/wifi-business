@@ -8,7 +8,7 @@ import { OverviewPeriodCards } from "./overview-period-metrics";
 
 export default async function OverviewPage() {
   const owner = await getOwnerContext();
-  if (owner === null) redirect("/dashboard/vouchers/create");
+  if (owner === null) redirect("/dashboard/vouchers");
   const [summary, periodResult, apResult, payments] = await Promise.all([
     owner.supabase.rpc("owner_overview", {}),
     owner.supabase.rpc("owner_period_metrics", { target_period: "day" }),

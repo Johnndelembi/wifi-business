@@ -2,6 +2,7 @@
 
 Status: accepted, 22 December 2026, by explicit owner correction. Supersedes ADR-0017's
 sale-before-generation workflow and narrows ADR-0023 to online mobile-money checkout.
+Agent issuance was superseded by [ADR-0039](0039-owner-issued-voucher-transfers.md) on 28 December 2026.
 
 ## Decision
 

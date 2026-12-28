@@ -25,8 +25,17 @@ select public.issue_voucher_batch(current_setting('test.account_id')::uuid,
  '10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',current_setting('test.package_id')::uuid,
  jsonb_build_array(jsonb_build_object('digest',repeat('d',64),'ciphertext',repeat('x',80)),jsonb_build_object('digest',repeat('e',64),'ciphertext',repeat('x',80))));
 select public.issue_voucher_batch(current_setting('test.account_id')::uuid,
- '10000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000002',current_setting('test.package_id')::uuid,
+ '10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000002',current_setting('test.package_id')::uuid,
  jsonb_build_array(jsonb_build_object('digest',repeat('c',64),'ciphertext',repeat('x',80))));
+do $$ begin
+ begin
+  perform public.issue_voucher_batch(current_setting('test.account_id')::uuid,
+   '10000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003',
+   current_setting('test.package_id')::uuid,
+   jsonb_build_array(jsonb_build_object('digest',repeat('f',64),'ciphertext',repeat('x',80))));
+  raise exception 'TEST: Agent issued a voucher batch';
+ exception when raise_exception then if SQLERRM like 'TEST:%' then raise;end if;end;
+end;$$;
 do $$ begin
  if (select count(*) from public.vouchers) <> 3 then raise exception 'Batch retries issued extra vouchers'; end if;
 end; $$;
@@ -55,16 +64,30 @@ begin
  if (select state from public.account_device_sessions where id = session_id) <> 'expired' then raise exception 'Expired session is reported online'; end if;
  if (select status from public.vouchers where code_digest = repeat('a',64)) <> 'used' then raise exception 'Expiry reset voucher consumption'; end if;
 end; $$;
+select set_config('test.c_id',(select id::text from public.vouchers
+ where account_id=current_setting('test.account_id')::uuid and code_digest=repeat('c',64)),false);
+select set_config('test.a_id',(select id::text from public.vouchers
+ where account_id=current_setting('test.account_id')::uuid and code_digest=repeat('a',64)),false);
 -- Account and member visibility, including agents in the same tenant.
 set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
 do $$ begin
  if (select count(*) from public.vouchers) <> 3 then raise exception 'Owner cannot read account inventory'; end if;
  if (public.owner_overview()->>'usedVouchers')::integer <> 1 then raise exception 'Dashboard voucher count disagrees'; end if;
+ if public.transfer_unused_vouchers(
+   (select id from public.account_memberships where user_id='10000000-0000-4000-8000-000000000003'),
+   array[current_setting('test.c_id')::uuid])<>1 then
+   raise exception 'Owner could not assign an unused voucher to agent';end if;
+ begin
+  perform public.transfer_unused_vouchers(
+   (select id from public.account_memberships where user_id='10000000-0000-4000-8000-000000000003'),
+   array[current_setting('test.a_id')::uuid]);
+  raise exception 'TEST: Used voucher was transferred';
+ exception when raise_exception then if SQLERRM like 'TEST:%' then raise;end if;end;
 end; $$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
 do $$ begin
- if (select count(*) from public.vouchers) <> 1 then raise exception 'Agent can read another issuer inventory'; end if;
+ if (select count(*) from public.vouchers) <> 1 then raise exception 'Agent cannot read only assigned inventory'; end if;
  begin perform public.owner_overview(); raise exception 'TEST: agent can read owner analytics';
  exception when raise_exception then if SQLERRM like 'TEST:%' then raise; end if; end;
  begin perform code_ciphertext from public.vouchers; raise exception 'TEST: ciphertext was exposed through authenticated table reads';

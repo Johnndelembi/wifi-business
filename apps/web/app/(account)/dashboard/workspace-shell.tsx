@@ -62,17 +62,14 @@ export function WorkspaceShell({
 
   const links = owner
     ? OWNER_LINKS
-    : [
-        { href: "/dashboard/vouchers/create", label: "Create vouchers", icon: "vouchers" as const },
-        { href: "/dashboard/vouchers", label: "My vouchers", icon: "vouchers" as const },
-      ];
+    : [{ href: "/dashboard/vouchers", label: "My vouchers", icon: "vouchers" as const }];
 
   return (
     <div className={`app${open ? " open" : ""}`}>
       <aside className="side" aria-label="Workspace">
         <Link
           className="brand"
-          href={owner ? "/dashboard" : "/dashboard/vouchers/create"}
+          href={owner ? "/dashboard" : "/dashboard/vouchers"}
           aria-label="HashiNet workspace"
         >
           <Mark size={29} />
@@ -86,7 +83,7 @@ export function WorkspaceShell({
           {links.map((item, index) => {
             const group = !owner
               ? index === 0
-                ? "Voucher sales"
+                ? "Voucher inventory"
                 : null
               : ((
                   {

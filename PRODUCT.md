@@ -11,7 +11,7 @@ use a captive portal and voucher; they do not need HashiNet accounts.
 | Person | Access |
 | --- | --- |
 | Account owner | Self-signs up with email/password; can use a passkey; manages account, access points, dashboards, payments and agents |
-| Voucher agent | Owner-created email/password login; can create vouchers and see only their own sales |
+| Voucher agent | Owner-created email/password login; sees and sells only vouchers assigned to them |
 | WiFi customer | Uses the captive portal and a voucher; has no HashiNet staff login |
 
 Each user has one account membership: `owner` or `voucher_agent`. Supabase Auth owns credentials;
@@ -35,14 +35,17 @@ MFA is not required. See [ADR-0019](docs/engineering-decisions/0019-account-owne
    are signature-verified and requests are idempotent. Only a verified `collection.succeeded`
    webhook matched to the purchase may establish proof for internet authorization; polling and
    manual confirmation cannot grant access.
-7. Owners and agents generate vouchers by package and quantity, without a customer mobile number.
+7. Owners generate vouchers by package and quantity, without a customer mobile number, then may
+   transfer unused owner-issued codes to active agents. Agents have only My vouchers and cannot
+   generate codes. Reassignment keeps a transfer history, and historical agent-issued codes remain
+   with their original agent (ADR-0039).
    Each voucher is a six-digit numeric code, redeemable once by one device in the captive portal.
    Valid unused codes connect the guest automatically without a payment request or webhook.
    Reserve a code atomically, fix its deadline on the first controller attempt, and report online
    only after confirmation. Retries cannot extend that deadline (ADR-0025).
    Used codes cannot be reused, including after expiry (ADR-0024).
 8. Owners can see account usage, visitors, voucher sales and payment dashboards. Agents see only
-   their own voucher desk and sales. Overview counts all distinct guest WiFi devices ever
+   their assigned voucher inventory. Overview counts all distinct guest WiFi devices ever
    confirmed by the controller. Daily, weekly and monthly filters apply to revenue and measured
    guest data usage; data starts at the first valid controller sample and does not backfill old
    traffic.
@@ -75,7 +78,8 @@ MFA is not required. See [ADR-0019](docs/engineering-decisions/0019-account-owne
     The claim uses device identity, reserves access atomically and reports online only after
     controller confirmation. Free claims are not payments or voucher sales (ADR-0036).
 15. On My Vouchers, an owner can delete any unused account voucher and an agent can delete only
-    an unused voucher they issued. Deletion permanently voids the code, preserves its digest and
+    an unused voucher they historically issued themselves. An agent cannot delete an owner-issued
+    transferred voucher. Deletion permanently voids the code, preserves its digest and
     audit row, and cannot affect a connecting or used voucher (ADR-0037).
 
 ## Current build status
@@ -92,6 +96,9 @@ applying the free-time and voucher-deletion schema to hosted Supabase on 26 Dece
 Live connected-device usage is implemented locally; earlier session traffic totals are not reconstructed.
 The new Overview period cards and observed daily traffic ledger are implemented. The additive
 hosted schema was applied at the owner's request on 27 December 2026; live data review is pending.
+Owner-issued voucher transfers and the agent-only My vouchers dashboard are implemented. The
+additive assignment migration was applied to hosted Supabase on 28 December 2026; authenticated
+live owner/agent review is pending.
 
 The local API connection, guest SSID/portal readback and Hotspot Operator login were verified on
 Omada 6.3.0.112 using temporary fixtures without changing the AP. The pilot EAP110-Outdoor EU V3.20

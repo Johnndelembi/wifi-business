@@ -4,11 +4,13 @@ import { Head } from "@/components/ui/ui";
 import { getMemberContext } from "@/lib/account/member";
 import type { Voucher } from "@/lib/vouchers/inventory";
 import { voucherInventory } from "@/lib/vouchers/inventory";
+import { getVoucherTransferAgents } from "@/lib/vouchers/transfer-agents";
 import { VoucherWorkspace } from "./voucher-workspace";
 
 export default async function VouchersPage() {
   const member = await getMemberContext();
   if (member === null) redirect("/sign-in");
+  const transferAgents = await getVoucherTransferAgents(member);
   let rows: Voucher[] = [],
     hasMore = false,
     error = "";
@@ -32,12 +34,14 @@ export default async function VouchersPage() {
         sub={
           member.role === "owner"
             ? "Single-use codes issued by your account."
-            : "Only vouchers you issued appear here."
+            : "Vouchers transferred to you appear here."
         }
         actions={
-          <Link className="btn primary" href="/dashboard/vouchers/create">
-            Create vouchers
-          </Link>
+          member.role === "owner" ? (
+            <Link className="btn primary" href="/dashboard/vouchers/create">
+              Create vouchers
+            </Link>
+          ) : null
         }
       />
       <VoucherWorkspace
@@ -46,6 +50,9 @@ export default async function VouchersPage() {
         initial={rows}
         initialError={error}
         initialHasMore={hasMore}
+        owner={member.role === "owner"}
+        agents={transferAgents.agents}
+        agentsError={transferAgents.error}
       />
     </>
   );
