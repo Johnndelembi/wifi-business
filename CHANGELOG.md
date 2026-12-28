@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a “?” help control on Transactions that explains each payment status and distinguishes
+  successful collection from controller-confirmed WiFi access. Status names are now capitalized in
+  the filter and list.
 - Refocused owner voucher creation on package, quantity and batch face value. Generated codes now
   replace the form in the same centered workspace, with prominent Copy, Print and agent transfer
   actions. Empty and error states give a direct next step; the layout adapts to phones and dark mode.

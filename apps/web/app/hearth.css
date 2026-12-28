@@ -5028,6 +5028,84 @@ body {
 .owner-form-grid .input {
   min-height: 42px;
 }
+.head .actions:has(.transaction-status-help) {
+  margin-left: auto;
+}
+.transaction-status-help {
+  position: relative;
+  z-index: 10;
+}
+.transaction-status-help summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-s);
+  list-style: none;
+  cursor: pointer;
+}
+.transaction-status-help summary::-webkit-details-marker {
+  display: none;
+}
+.transaction-status-help summary:hover,
+.transaction-status-help[open] summary {
+  background: var(--secondary);
+}
+.transaction-status-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--input);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+.transaction-status-guide {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(390px, calc(100vw - 32px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--popover);
+  box-shadow: var(--shadow);
+  color: var(--foreground);
+}
+.transaction-status-guide h2 {
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+.transaction-status-guide dl > div {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.transaction-status-guide dd {
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.transaction-status-guide > p {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-fg);
+  font-size: 12px;
+}
+@media (max-width: 420px) {
+  .transaction-status-guide dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
 .form-actions {
   display: flex;
   gap: 8px;

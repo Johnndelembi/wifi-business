@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Field, Pill, Table } from "@/components/ui/ui";
 import { formatDateTime, formatTzs } from "@/lib/money";
 import type { Database } from "@/lib/supabase/database.types";
+import { TRANSACTION_STATUSES, transactionStatus } from "./transaction-statuses";
 
 type Transaction = Database["public"]["Views"]["account_transactions"]["Row"];
 function record(value: unknown): Record<string, unknown> | null {
@@ -150,9 +151,9 @@ export function TransactionsManager({
             onChange={(e) => setStatus(e.target.value)}
           >
             <option value="">All statuses</option>
-            {["created", "pending", "succeeded", "failed", "expired"].map((s) => (
-              <option key={s} value={s}>
-                {s}
+            {TRANSACTION_STATUSES.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
               </option>
             ))}
           </select>
@@ -208,17 +209,8 @@ export function TransactionsManager({
               r.counterparty ?? "—",
               formatTzs(r.amount_tzs),
               formatTzs(r.provider_fee_tzs),
-              <Pill
-                key="status"
-                kind={
-                  r.status === "succeeded"
-                    ? "ok"
-                    : r.status === "failed" || r.status === "expired"
-                      ? "bad"
-                      : "wait"
-                }
-              >
-                {r.status}
+              <Pill key="status" kind={transactionStatus(r.status)?.kind ?? "neutral"}>
+                {transactionStatus(r.status)?.label ?? r.status}
               </Pill>,
             ],
           }))}
