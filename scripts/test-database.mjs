@@ -65,6 +65,7 @@ psql(["-f", "supabase/tests/portal-composer-v3.sql"]);
 psql(["-f", "supabase/tests/direct-inform.sql"]);
 psql(["-f", "supabase/tests/device-signal-and-income.sql"]);
 psql(["-f", "supabase/tests/overview-period-metrics.sql"]);
+psql(["-f", "supabase/tests/agent-voucher-income.sql"]);
 psql(["-f", "supabase/tests/free-time.sql"]);
 psql(["-f", "supabase/tests/void-vouchers.sql"]);
 psql(["-f", "supabase/tests/voucher-transfers.sql"]);

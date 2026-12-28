@@ -2,6 +2,7 @@
    (prototypes/hearth-design/prototype/app.css), which stays the reference for every screen. The tokens
    match globals.css (DESIGN.md); the theme is `data-theme` on <html>, set before the first paint. */
 :root {
+  color-scheme: light;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
   --background: #e8ecf0;
   --foreground: #0d1b2a;
@@ -191,6 +192,37 @@ ul {
   transform: translateY(-50%);
   pointer-events: none;
   color: var(--muted-fg);
+}
+.theme-switch {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-s);
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  font-weight: 600;
+}
+.theme-switch:hover {
+  background: var(--secondary);
+}
+.theme-switch-when-light,
+.theme-switch-when-dark {
+  align-items: center;
+  gap: 9px;
+}
+.theme-switch-when-light {
+  display: inline-flex;
+}
+.theme-switch-when-dark,
+:root[data-theme="dark"] .theme-switch-when-light {
+  display: none;
+}
+:root[data-theme="dark"] .theme-switch-when-dark {
+  display: inline-flex;
 }
 .nav-group {
   font-size: 12px;
@@ -2050,6 +2082,13 @@ pre.csv {
     position: sticky;
     top: 0;
     z-index: 10;
+  }
+  .topbar .theme-switch {
+    width: auto;
+    margin-left: auto;
+    padding: 0 8px;
+    flex: none;
+    white-space: nowrap;
   }
   .canvas {
     padding: 16px 16px 40px;
@@ -4879,6 +4918,7 @@ body {
   background: var(--secondary);
 }
 .topbar strong {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4909,7 +4949,7 @@ body {
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.owner-period-switch {
+.period-switch {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
@@ -4921,7 +4961,7 @@ body {
   border-radius: var(--r-s);
   background: var(--secondary);
 }
-.owner-period-switch button {
+.period-switch button {
   padding: 5px 9px;
   border: 0;
   border-radius: 4px;
@@ -4930,14 +4970,49 @@ body {
   cursor: pointer;
   font-size: 12px;
 }
-.owner-period-switch button.selected {
+.period-switch button.selected {
   background: var(--card);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
   font-weight: 700;
 }
-.owner-period-switch button:focus-visible {
+.period-switch button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+.owner-agent-income {
+  margin: 20px 0;
+}
+.voucher-income-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 12px 14px;
+  border-radius: var(--r-s);
+  background: var(--secondary);
+}
+.voucher-income-summary span {
+  color: var(--muted-fg);
+}
+.voucher-income-summary strong {
+  font-size: 25px;
+  font-variant-numeric: tabular-nums;
+}
+.owner-agent-income > .note {
+  margin-top: 10px;
+}
+.owner-agent-income > table.stack {
+  margin-top: 14px;
+}
+.agent-income-panel {
+  margin-bottom: 20px;
+}
+.agent-income-panel .period-switch {
+  margin-bottom: 16px;
+}
+.agent-income-note {
+  margin-top: 14px;
 }
 .metric-caption {
   margin-top: 2px;
@@ -5365,6 +5440,17 @@ body {
   font-size: 28px;
   min-height: 62px;
 }
+.voucher-code {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.voucher-price {
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .voucher-print-grid {
   display: grid;
   gap: 12px;
@@ -5378,7 +5464,8 @@ body {
   padding: 18px;
 }
 .voucher-print-ticket strong {
-  font-size: 30px;
+  font-size: 36px;
+  font-weight: 800;
 }
 .voucher-print-ticket small {
   color: var(--muted);
@@ -5448,6 +5535,10 @@ table.stack tbody tr.voucher-row-used {
   }
   .voucher-print-ticket {
     break-inside: avoid;
+  }
+  .voucher-print-ticket strong {
+    font-size: 32px;
+    letter-spacing: 0.1em;
   }
   .account-console .owner-grid {
     display: block;

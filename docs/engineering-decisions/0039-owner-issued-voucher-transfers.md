@@ -10,6 +10,8 @@ The owner can transfer one or more unused vouchers they issued to an active agen
 
 The owner may reassign an unused code to another active agent. A transfer locks all selected voucher rows, checks every one before committing and appends an event with previous holder, new holder, actor and time for each changed assignment. Repeating the same assignment is successful without adding duplicate events. A code that has begun redemption, was used or was deleted cannot be transferred. A transfer never makes a used code reusable.
 
+For agent income reporting, the current assigned membership receives the voucher's snapshotted value when controller-confirmed use marks it `used`. No amount is credited at transfer time; see ADR-0038.
+
 The owner may delete any unused account voucher. Agents retain the prior ability to delete unused codes they themselves issued, but cannot delete owner-issued codes transferred to them. An agent cannot transfer any code.
 
 ## Implementation boundary

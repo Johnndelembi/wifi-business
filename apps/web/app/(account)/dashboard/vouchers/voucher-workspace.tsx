@@ -679,7 +679,9 @@ export function VoucherWorkspace({
                   {v.packageName}
                   <small className="sub block">{formatDuration(v.durationMinutes)}</small>
                 </span>,
-                formatTzs(v.priceTzs),
+                <strong className="voucher-price" key="price">
+                  {formatTzs(v.priceTzs)}
+                </strong>,
                 v.issuedBy,
                 ...(owner
                   ? [

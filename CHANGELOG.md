@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Overview now breaks redeemed voucher income down by assigned agent for Today, Week or Month.
+  Agents see only their own TZS total and a daily table above My vouchers with the same filters.
+  Unused codes and unassigned owner codes do not count as agent income. The additive metric
+  migration was applied to hosted Supabase after disposable database contracts passed; its index,
+  functions and execution grants were read back.
+- Added a dashboard Light/Dark switch in the desktop sidebar and mobile header. Light is the
+  default; the browser remembers the selected mode. Voucher codes and prices are larger and bolder
+  in My vouchers, with larger codes on generated tickets.
 - Only owners can create vouchers. Owners can transfer batches or selected unused owner-issued
   codes to active agents and reassign them with a visible transfer history. Agents now have only
   My vouchers, where assigned codes appear and can be copied; they cannot delete transferred

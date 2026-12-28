@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { Panel, Table } from "@/components/ui/ui";
 import { formatDataBytes } from "@/lib/account/device-usage";
 import {
   type OverviewPeriod,
@@ -18,9 +19,11 @@ const periods: { id: OverviewPeriod; label: string }[] = [
 export function OverviewPeriodCards({
   initial,
   fallbackToday,
+  children,
 }: {
   initial: OverviewPeriodMetrics | null;
   fallbackToday: { revenue: number; voucher: number; mobile: number };
+  children: ReactNode;
 }) {
   const [period, setPeriod] = useState<OverviewPeriod>("day");
   const [cache, setCache] = useState<Partial<Record<OverviewPeriod, OverviewPeriodMetrics>>>(
@@ -70,68 +73,122 @@ export function OverviewPeriodCards({
       : period === "week"
         ? "This week’s income"
         : "This month’s income";
+  const periodLabel = periods.find((choice) => choice.id === period)?.label ?? "Today";
+  const agentRows = metrics?.agentVoucherIncome ?? null;
+  const agentIncome = metrics?.agentVoucherIncomeTzs ?? null;
 
   return (
     <>
-      <div className="fig owner-revenue-fig">
-        <span>{incomeLabel}</span>
-        <strong aria-live="polite">{revenue === null ? "—" : formatTzs(revenue)}</strong>
-        <small>
-          {revenue === null || voucher === null || mobile === null
-            ? busy
-              ? "Loading revenue…"
-              : "Period revenue unavailable"
-            : `${formatTzs(voucher)} vouchers · ${formatTzs(mobile)} mobile money`}
-        </small>
-        {needsDatabaseUpdate ? (
-          <small>New period totals need the pending database update.</small>
-        ) : null}
-        <fieldset className="owner-period-switch">
-          <legend className="sr-only">Revenue and data usage period</legend>
-          {periods.map((choice) => (
-            <button
-              type="button"
-              key={choice.id}
-              className={period === choice.id ? "selected" : ""}
-              aria-pressed={period === choice.id}
-              onClick={() => void selectPeriod(choice.id)}
-            >
-              {choice.label}
-            </button>
-          ))}
-        </fieldset>
-        {error ? (
-          <small className="form-error" role="alert">
-            {error}
+      <section className="figs owner-metrics" aria-label="Account summary">
+        <div className="fig owner-revenue-fig">
+          <span>{incomeLabel}</span>
+          <strong aria-live="polite">{revenue === null ? "—" : formatTzs(revenue)}</strong>
+          <small>
+            {revenue === null || voucher === null || mobile === null
+              ? busy
+                ? "Loading revenue…"
+                : "Period revenue unavailable"
+              : `${formatTzs(voucher)} vouchers · ${formatTzs(mobile)} mobile money`}
           </small>
-        ) : null}
-      </div>
-      <div className="fig">
-        <span>Total users</span>
-        <strong aria-live="polite">
-          {totalUsers === null ? "—" : new Intl.NumberFormat("en").format(totalUsers)}
-        </strong>
-        <small>Unique WiFi devices ever confirmed online</small>
-      </div>
-      <div className="fig">
-        <span>Data usage</span>
-        <strong aria-live="polite">
-          {traffic === null || busy ? "—" : formatDataBytes(traffic)}
-        </strong>
-        <small>
-          {metrics === undefined
-            ? busy
-              ? "Loading data usage…"
-              : needsDatabaseUpdate
-                ? "Tracking starts after the database update and first controller reading"
-                : "Period data unavailable"
-            : metrics.dataTrackedSince === null
-              ? "Awaiting the first controller traffic reading"
-              : partialTracking
-                ? `Tracking since ${formatDateTime(metrics.dataTrackedSince)}; earlier usage unavailable`
-                : "Controller-measured guest download + upload"}
-        </small>
-      </div>
+          {needsDatabaseUpdate ? (
+            <small>New period totals need the pending database update.</small>
+          ) : null}
+          <fieldset className="period-switch">
+            <legend className="sr-only">Revenue, data usage and agent income period</legend>
+            {periods.map((choice) => (
+              <button
+                type="button"
+                key={choice.id}
+                className={period === choice.id ? "selected" : ""}
+                aria-pressed={period === choice.id}
+                onClick={() => void selectPeriod(choice.id)}
+              >
+                {choice.label}
+              </button>
+            ))}
+          </fieldset>
+          {error ? (
+            <small className="form-error" role="alert">
+              {error}
+            </small>
+          ) : null}
+        </div>
+        <div className="fig">
+          <span>Total users</span>
+          <strong aria-live="polite">
+            {totalUsers === null ? "—" : new Intl.NumberFormat("en").format(totalUsers)}
+          </strong>
+          <small>Unique WiFi devices ever confirmed online</small>
+        </div>
+        <div className="fig">
+          <span>Data usage</span>
+          <strong aria-live="polite">
+            {traffic === null || busy ? "—" : formatDataBytes(traffic)}
+          </strong>
+          <small>
+            {metrics === undefined
+              ? busy
+                ? "Loading data usage…"
+                : needsDatabaseUpdate
+                  ? "Tracking starts after the database update and first controller reading"
+                  : "Period data unavailable"
+              : metrics.dataTrackedSince === null
+                ? "Awaiting the first controller traffic reading"
+                : partialTracking
+                  ? `Tracking since ${formatDateTime(metrics.dataTrackedSince)}; earlier usage unavailable`
+                  : "Controller-measured guest download + upload"}
+          </small>
+        </div>
+        {children}
+      </section>
+      <Panel
+        className="owner-agent-income"
+        title="Agent voucher income"
+        right={<span className="note">{periodLabel}</span>}
+      >
+        <div className="voucher-income-summary">
+          <span>From assigned vouchers used {period === "day" ? "today" : `this ${period}`}</span>
+          <strong aria-live="polite">{agentIncome === null ? "—" : formatTzs(agentIncome)}</strong>
+        </div>
+        <p className="note">
+          Assigned codes count after WiFi access is confirmed. Unused codes, owner-held codes and
+          online payments are excluded.
+        </p>
+        {agentRows === null ? (
+          <p className="note">
+            {busy
+              ? "Loading agent income…"
+              : metrics === undefined
+                ? "Agent income is unavailable for this period. Try the filter again."
+                : "Agent income needs the pending database update."}
+          </p>
+        ) : agentRows.length === 0 ? (
+          <p>No voucher agents have been added yet.</p>
+        ) : (
+          <>
+            {agentIncome === 0 ? (
+              <p className="note">No assigned codes were used this period.</p>
+            ) : null}
+            <Table
+              label={`Agent voucher income for ${periodLabel.toLowerCase()}`}
+              cols={[["Agent"], ["Used vouchers", true], ["Income", true]]}
+              rows={agentRows.map((agent) => ({
+                key: agent.membershipId,
+                cells: [
+                  <span key="agent">
+                    <b>{agent.name}</b>
+                    {agent.status === "removed" ? (
+                      <small className="sub block">Former agent</small>
+                    ) : null}
+                  </span>,
+                  new Intl.NumberFormat("en").format(agent.usedVouchers),
+                  <strong key="income">{formatTzs(agent.incomeTzs)}</strong>,
+                ],
+              }))}
+            />
+          </>
+        )}
+      </Panel>
     </>
   );
 }

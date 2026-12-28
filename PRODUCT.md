@@ -44,11 +44,12 @@ MFA is not required. See [ADR-0019](docs/engineering-decisions/0019-account-owne
    Reserve a code atomically, fix its deadline on the first controller attempt, and report online
    only after confirmation. Retries cannot extend that deadline (ADR-0025).
    Used codes cannot be reused, including after expiry (ADR-0024).
-8. Owners can see account usage, visitors, voucher sales and payment dashboards. Agents see only
-   their assigned voucher inventory. Overview counts all distinct guest WiFi devices ever
-   confirmed by the controller. Daily, weekly and monthly filters apply to revenue and measured
-   guest data usage; data starts at the first valid controller sample and does not backfill old
-   traffic.
+8. Owners can see account usage, visitors, voucher sales and payment dashboards. Overview shows
+   each agent's redeemed assigned-voucher value for Today, Week or Month. Agents see their own
+   voucher income and daily rows above their assigned inventory with the same period choices.
+   Overview counts all distinct guest WiFi devices ever confirmed by the controller. Daily,
+   weekly and monthly filters apply to revenue and measured guest data usage; data starts at the
+   first valid controller sample and does not backfill old traffic.
 9. Owners inspect all account transactions with status/date/search filters and details.
 10. Owners choose four visibly different captive-portal layouts: New Year, Coastline, Night Market
     or Hearth. They can upload their own logo, place it left, center or right, or hide it; align text;
@@ -99,6 +100,9 @@ hosted schema was applied at the owner's request on 27 December 2026; live data 
 Owner-issued voucher transfers and the agent-only My vouchers dashboard are implemented. The
 additive assignment migration was applied to hosted Supabase on 28 December 2026; authenticated
 live owner/agent review is pending.
+The owner agent-income breakdown and agent daily income table are implemented. Their additive
+metric migration was applied to hosted Supabase on 28 December 2026; authenticated live review
+remains pending.
 
 The local API connection, guest SSID/portal readback and Hotspot Operator login were verified on
 Omada 6.3.0.112 using temporary fixtures without changing the AP. The pilot EAP110-Outdoor EU V3.20

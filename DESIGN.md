@@ -48,8 +48,8 @@ text meets 4.5:1 on its panel in both themes.
 The dark theme is midnight, not a neutral dark: a deliberate exception to the usual rule, because
 midnight is the brand's night.
 
-The theme setting is Light, Dark or System, and System is the default: it follows the device, and
-changes with it. A signed-in person's choice wins from then on. The sign-in screens are always dark,
+The dashboard has a Light/Dark mode switch, with Light as the default regardless of the device's
+appearance setting. A saved choice persists in the browser. The sign-in screens are always dark,
 and everything they open (Contact support, Send feedback) is dark with them.
 
 The guest portal is one phone-first page with voucher entry and, when enabled, a package purchase

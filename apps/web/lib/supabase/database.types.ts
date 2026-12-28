@@ -808,6 +808,10 @@ export type Database = {
         Args: { target_period: "day" | "week" | "month" };
         Returns: Record<string, unknown>;
       };
+      agent_voucher_income: {
+        Args: { target_period: "day" | "week" | "month" };
+        Returns: Record<string, unknown>;
+      };
       save_account_profile: {
         Args: { target_full_name: string; target_business_name: string };
         Returns: boolean;

@@ -53,7 +53,8 @@ deployment remain pending; see the active plan and local AP acceptance runbook. 
 - Account owners sign up with email/password; agents use email/password. Keep passkeys and do not
   require MFA. One user has one account membership: `owner` or `voucher_agent`.
 - Only owners create vouchers and transfer unused owner-issued codes to active account agents.
-  Agents access only My vouchers, with their assigned inventory; legacy agent-issued codes remain theirs.
+  Agents access only My vouchers, with their assigned inventory and their own voucher income;
+  legacy agent-issued codes remain theirs.
 - Guests redeem six-digit, single-use vouchers for one device without a mobile number or another
   payment. Owner generation takes a package and quantity. Reserve redemption atomically; a used
   code never becomes reusable (ADR-0024). Online mobile-money purchases require a matched,

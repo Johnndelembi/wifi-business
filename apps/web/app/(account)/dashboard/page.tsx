@@ -51,15 +51,14 @@ export default async function OverviewPage() {
   return (
     <>
       {head}
-      <section className="figs owner-metrics" aria-label="Account summary">
-        <OverviewPeriodCards
-          initial={periodResult.error ? null : parseOverviewPeriodMetrics(periodResult.data)}
-          fallbackToday={{
-            revenue: n("todayIncomeTzs"),
-            voucher: n("todayVoucherIncomeTzs"),
-            mobile: n("todayMobileMoneyIncomeTzs"),
-          }}
-        />
+      <OverviewPeriodCards
+        initial={periodResult.error ? null : parseOverviewPeriodMetrics(periodResult.data)}
+        fallbackToday={{
+          revenue: n("todayIncomeTzs"),
+          voucher: n("todayVoucherIncomeTzs"),
+          mobile: n("todayMobileMoneyIncomeTzs"),
+        }}
+      >
         {[
           ["Connected now", String(n("connectedDevices")), "Recently confirmed by the controller"],
           [
@@ -75,7 +74,7 @@ export default async function OverviewPage() {
             <small>{detail}</small>
           </div>
         ))}
-      </section>
+      </OverviewPeriodCards>
       <div className="owner-grid">
         <Panel
           title="Network status"

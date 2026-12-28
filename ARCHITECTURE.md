@@ -82,7 +82,10 @@ access authorized. Views derive expiry and distinguish authorization from fresh 
 presence, with fresh signed RSSI, last-seen/check times and automatic owner-list refresh. Stale
 presence is unknown and does not expose an old signal as current. Owner income combines used
 vouchers' immutable prices on controller-confirmed activation with successful live mobile-money
-payments; generated/pending vouchers and test payments stay excluded (ADR-0030). Firmware/AP setup and timed
+payments; generated/pending vouchers and test payments stay excluded (ADR-0030). The owner period
+metric attributes used vouchers with an assigned agent membership to that agent, and the agent's
+own period metric returns only that active membership's total and Tanzania daily rows. Assignment
+alone is not income; neither metric represents a recorded cash receipt (ADR-0038). Firmware/AP setup and timed
 guest access require physical acceptance even after offline tests and controller profile checks pass.
 
 Owners can also save device bindings and explicitly authorize the selected package without a

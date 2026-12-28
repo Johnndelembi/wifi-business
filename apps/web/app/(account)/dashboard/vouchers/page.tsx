@@ -2,15 +2,31 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Head } from "@/components/ui/ui";
 import { getMemberContext } from "@/lib/account/member";
+import { isMissingSchemaObject } from "@/lib/supabase/schema-errors";
+import { parseAgentIncomeMetrics } from "@/lib/vouchers/agent-income";
 import type { Voucher } from "@/lib/vouchers/inventory";
 import { voucherInventory } from "@/lib/vouchers/inventory";
 import { getVoucherTransferAgents } from "@/lib/vouchers/transfer-agents";
+import { AgentVoucherIncome } from "./agent-voucher-income";
 import { VoucherWorkspace } from "./voucher-workspace";
 
 export default async function VouchersPage() {
   const member = await getMemberContext();
   if (member === null) redirect("/sign-in");
-  const transferAgents = await getVoucherTransferAgents(member);
+  const [transferAgents, incomeResult] = await Promise.all([
+    getVoucherTransferAgents(member),
+    member.role === "voucher_agent"
+      ? member.supabase.rpc("agent_voucher_income", { target_period: "day" })
+      : Promise.resolve(null),
+  ]);
+  const initialIncome = incomeResult?.error ? null : parseAgentIncomeMetrics(incomeResult?.data);
+  const incomeError = incomeResult?.error
+    ? isMissingSchemaObject(incomeResult.error)
+      ? "Agent income needs the pending database update."
+      : "Could not load your voucher income. Try refreshing."
+    : initialIncome === null
+      ? "Your voucher income is unavailable. Try refreshing."
+      : "";
   let rows: Voucher[] = [],
     hasMore = false,
     error = "";
@@ -44,6 +60,9 @@ export default async function VouchersPage() {
           ) : null
         }
       />
+      {member.role === "voucher_agent" ? (
+        <AgentVoucherIncome initial={initialIncome} initialError={incomeError} />
+      ) : null}
       <VoucherWorkspace
         mode="inventory"
         packages={[]}

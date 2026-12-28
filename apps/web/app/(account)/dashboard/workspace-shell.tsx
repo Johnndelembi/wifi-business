@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon, type IconName, Mark } from "@/components/ui/icons";
+import { THEME_STORAGE_KEY } from "@/lib/theme";
 import { SignOutButton } from "./sign-out";
 
 const OWNER_LINKS: { href: string; label: string; icon: IconName }[] = [
@@ -21,6 +22,33 @@ const OWNER_LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard/portal", label: "Captive portal", icon: "portal" },
   { href: "/dashboard/account", label: "Account", icon: "settings" },
 ];
+
+function savedTheme(): "light" | "dark" {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
+function ThemeSwitch({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="theme-switch" type="button" onClick={onClick}>
+      <span className="theme-switch-when-light">
+        <Icon name="moon" size={18} />
+        <span className="theme-switch-label">
+          <span className="sr-only">Switch to </span>Dark mode
+        </span>
+      </span>
+      <span className="theme-switch-when-dark">
+        <Icon name="sun" size={18} />
+        <span className="theme-switch-label">
+          <span className="sr-only">Switch to </span>Light mode
+        </span>
+      </span>
+    </button>
+  );
+}
 
 export function WorkspaceShell({
   accountName,
@@ -60,6 +88,28 @@ export function WorkspaceShell({
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [open]);
 
+  useLayoutEffect(() => {
+    const applyTheme = () => {
+      document.documentElement.dataset.theme = savedTheme();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === THEME_STORAGE_KEY || event.key === null) applyTheme();
+    };
+    applyTheme();
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  function switchTheme() {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // The current page can still switch modes when browser storage is unavailable.
+    }
+  }
+
   const links = owner
     ? OWNER_LINKS
     : [{ href: "/dashboard/vouchers", label: "My vouchers", icon: "vouchers" as const }];
@@ -79,6 +129,7 @@ export function WorkspaceShell({
           <span className="workspace-dot" aria-hidden="true" />
           <span>{accountName}</span>
         </div>
+        <ThemeSwitch onClick={switchTheme} />
         <nav className="nav" aria-label="Workspace navigation">
           {links.map((item, index) => {
             const group = !owner
@@ -144,6 +195,7 @@ export function WorkspaceShell({
         </button>
         <Mark size={23} />
         <strong>{accountName}</strong>
+        <ThemeSwitch onClick={switchTheme} />
       </header>
       <main className="canvas account-content">{children}</main>
     </div>
