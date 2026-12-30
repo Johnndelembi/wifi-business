@@ -55,7 +55,8 @@ MFA is not required. See [ADR-0019](docs/engineering-decisions/0019-account-owne
     or Hearth. They can upload their own logo, place it left, center or right, or hide it; align text;
     edit guest action labels; set primary and secondary button fill/text colours, shape and whether
     the access choices sit side by side or stack. Business copy, support, optional footer and package
-    visibility remain editable. There is no fixed HashiNet attribution below an owner footer. A phone
+    visibility remain editable. Voucher and Buy choices can each be hidden; guests see a clear
+    message about those choices if both are off. There is no fixed HashiNet attribution below an owner footer. A phone
     preview, private draft and deliberate publish separate editing from the live guest page. The
     small validated logo is served from HashiNet's own origin; custom scripts, markup and external
     guest asset hosts are not accepted. The guest page automatically retries device identification

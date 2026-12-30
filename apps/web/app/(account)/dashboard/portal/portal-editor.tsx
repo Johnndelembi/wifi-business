@@ -7,6 +7,7 @@ import { PortalBrand } from "@/components/portal/portal-brand";
 import { FreeTimeOfferContent } from "@/components/portal/free-time-offer-content";
 import { Button, Field, Panel, Pill, useToast } from "@/components/ui/ui";
 import { formatDuration, formatTzs } from "@/lib/money";
+import { activePortalChoice } from "@/lib/portal-choice";
 import { highContrastTextColour, readableTextColour } from "@/lib/portal-colours";
 import type { FreeTimeDraft } from "@/lib/portal-free-time";
 import {
@@ -50,6 +51,8 @@ export function PortalEditor({
   const [message, setMessage] = useState(initialSettings.welcome_message);
   const [background, setBackground] = useState(initialSettings.background_colour);
   const [button, setButton] = useState(initialSettings.button_colour);
+  const voucherChoiceInstalled = typeof initialSettings.show_vouchers === "boolean";
+  const [showVouchers, setShowVouchers] = useState(initialSettings.show_vouchers ?? true);
   const [showPackages, setShowPackages] = useState(initialSettings.show_packages);
   const [themeId, setThemeId] = useState<PortalThemeId>(
     isPortalThemeId(initialSettings.theme_id) ? initialSettings.theme_id : "hearth",
@@ -131,6 +134,7 @@ export function PortalEditor({
             welcomeMessage: initialSettings.welcome_message,
             backgroundColour: initialSettings.background_colour,
             buttonColour: initialSettings.button_colour,
+            showVouchers: initialSettings.show_vouchers ?? true,
             showPackages: initialSettings.show_packages,
             themeId: initialSettings.theme_id,
             brandMark: initialSettings.brand_mark,
@@ -160,6 +164,7 @@ export function PortalEditor({
             welcomeMessage: message,
             backgroundColour: background,
             buttonColour: button,
+            showVouchers,
             showPackages,
             themeId,
             brandMark,
@@ -292,6 +297,7 @@ export function PortalEditor({
     "--portal-free-claim-ink": highContrastTextColour(button),
   } as CSSProperties;
   const previewPackages = packages.filter((item) => item.status === "active").slice(0, 2);
+  const activePreviewMode = activePortalChoice(previewMode, showVouchers, showPackages);
   return (
     <div className="owner-grid">
       <Panel className="wide" title="Guest page and publishing">
@@ -514,6 +520,45 @@ export function PortalEditor({
               <h3>Buttons and actions</h3>
               <p className="muted">Edit the words, arrangement and colour of guest actions.</p>
             </div>
+            <fieldset className="portal-choice-switches">
+              <legend className="sr-only">Guest access choices</legend>
+              <label className="portal-choice-switch">
+                <input
+                  aria-checked={showVouchers}
+                  checked={showVouchers}
+                  disabled={!voucherChoiceInstalled}
+                  onChange={(event) => setShowVouchers(event.target.checked)}
+                  role="switch"
+                  type="checkbox"
+                />
+                <span>
+                  <strong>Show voucher choice</strong>
+                  <small>Let guests enter a voucher code.</small>
+                </span>
+              </label>
+              <label className="portal-choice-switch">
+                <input
+                  aria-checked={showPackages}
+                  checked={showPackages}
+                  onChange={(event) => setShowPackages(event.target.checked)}
+                  role="switch"
+                  type="checkbox"
+                />
+                <span>
+                  <strong>Show buy choice</strong>
+                  <small>Let guests buy an active package.</small>
+                </span>
+              </label>
+            </fieldset>
+            {!voucherChoiceInstalled ? (
+              <p className="muted">
+                The voucher switch becomes available after the portal settings migration is
+                installed.
+              </p>
+            ) : null}
+            {!showVouchers && !showPackages ? (
+              <p className="muted">Guests will see no voucher or buy choice after you publish.</p>
+            ) : null}
             <div className="portal-control-pair">
               <Field id="portal-button-layout" label="Access choices">
                 <select
@@ -695,14 +740,6 @@ export function PortalEditor({
                 />
               </Field>
             </div>
-            <label className="check portal-check">
-              <input
-                checked={showPackages}
-                onChange={(event) => setShowPackages(event.target.checked)}
-                type="checkbox"
-              />
-              <span>Let guests buy packages on this page</span>
-            </label>
             {error ? (
               <p className="form-error" role="alert">
                 {error}
@@ -791,33 +828,44 @@ export function PortalEditor({
                     preview
                     title={title || "Welcome to the WiFi"}
                   />
-                  <fieldset className="portal-preview-tabs">
-                    <legend className="sr-only">Preview access method</legend>
-                    <button
-                      aria-pressed={previewMode === "voucher"}
-                      onClick={() => setPreviewMode("voucher")}
-                      type="button"
-                    >
-                      {voucherTabLabel}
-                    </button>
-                    {showPackages ? (
-                      <button
-                        aria-pressed={previewMode === "buy"}
-                        onClick={() => setPreviewMode("buy")}
-                        type="button"
-                      >
-                        {buyTabLabel}
-                      </button>
-                    ) : null}
-                  </fieldset>
-                  {previewMode === "voucher" || !showPackages ? (
+                  {!previewOfferClaimed && activePreviewMode !== null ? (
+                    <fieldset className="portal-preview-tabs">
+                      <legend className="sr-only">Preview access method</legend>
+                      {showVouchers ? (
+                        <button
+                          aria-pressed={activePreviewMode === "voucher"}
+                          onClick={() => setPreviewMode("voucher")}
+                          type="button"
+                        >
+                          {voucherTabLabel}
+                        </button>
+                      ) : null}
+                      {showPackages ? (
+                        <button
+                          aria-pressed={activePreviewMode === "buy"}
+                          onClick={() => setPreviewMode("buy")}
+                          type="button"
+                        >
+                          {buyTabLabel}
+                        </button>
+                      ) : null}
+                    </fieldset>
+                  ) : null}
+                  {!previewOfferClaimed && activePreviewMode === null ? (
+                    <div className="public-payment-state" role="status">
+                      <p>
+                        Voucher and purchase options are unavailable right now. Ask the WiFi owner
+                        about access.
+                      </p>
+                    </div>
+                  ) : activePreviewMode === "voucher" && !previewOfferClaimed ? (
                     <div className="portal-preview-transaction">
                       <span>Six-digit voucher code</span>
                       <span className="portal-preview-input">000000</span>
                       <small>One code connects one device, once.</small>
                       <span className="portal-preview-cta">{connectButtonLabel}</span>
                     </div>
-                  ) : (
+                  ) : activePreviewMode === "buy" && !previewOfferClaimed ? (
                     <div className="portal-preview-transaction">
                       <span>{choosePackageLabel}</span>
                       {previewPackages.length ? (
@@ -837,7 +885,7 @@ export function PortalEditor({
                         {previewPackages[0] ? ` · ${formatTzs(previewPackages[0].price_tzs)}` : ""}
                       </span>
                     </div>
-                  )}
+                  ) : null}
                   {supportPhone ? (
                     <p className="portal-support">Need help? {supportPhone}</p>
                   ) : null}

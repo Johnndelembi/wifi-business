@@ -9,6 +9,7 @@ import {
 import { readableTextColour } from "@/lib/portal-colours";
 import { isPortalThemeId, portalTheme } from "@/lib/portal-themes";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isMissingSchemaObject } from "@/lib/supabase/schema-errors";
 import { GuestCheckout } from "./guest-checkout";
 
 export const dynamic = "force-dynamic";
@@ -45,13 +46,22 @@ export default async function GuestPortalPage({
     .maybeSingle();
   if (account === null || account.status !== "active") notFound();
 
-  const { data: settings } = await admin
+  const publishedFields =
+    "published_business_name, published_support_phone, published, published_welcome_title, published_welcome_message, published_background_colour, published_button_colour, published_show_packages, published_theme_id, published_brand_mark, published_eyebrow_text, published_announcement_text, published_footer_note, published_logo_storage_path, published_logo_position, published_text_alignment, published_button_shape, published_button_layout, published_button_text_colour, published_secondary_button_colour, published_secondary_button_text_colour, published_voucher_tab_label, published_buy_tab_label, published_connect_button_label, published_pay_button_label, published_retry_payment_label, published_new_voucher_label, published_choose_package_label, published_choose_another_package_label";
+  const settingsResult = await admin
     .from("portal_settings")
-    .select(
-      "published_business_name, published_support_phone, published, published_welcome_title, published_welcome_message, published_background_colour, published_button_colour, published_show_packages, published_theme_id, published_brand_mark, published_eyebrow_text, published_announcement_text, published_footer_note, published_logo_storage_path, published_logo_position, published_text_alignment, published_button_shape, published_button_layout, published_button_text_colour, published_secondary_button_colour, published_secondary_button_text_colour, published_voucher_tab_label, published_buy_tab_label, published_connect_button_label, published_pay_button_label, published_retry_payment_label, published_new_voucher_label, published_choose_package_label, published_choose_another_package_label",
-    )
+    .select(`${publishedFields},published_show_vouchers`)
     .eq("account_id", account.id)
     .maybeSingle();
+  let settings = settingsResult.data;
+  if (isMissingSchemaObject(settingsResult.error)) {
+    const legacy = await admin
+      .from("portal_settings")
+      .select(publishedFields)
+      .eq("account_id", account.id)
+      .maybeSingle();
+    settings = legacy.data === null ? null : { ...legacy.data, published_show_vouchers: null };
+  }
   if (
     settings === null ||
     !settings.published ||
@@ -176,6 +186,7 @@ export default async function GuestPortalPage({
       chooseAnotherPackageLabel={
         settings.published_choose_another_package_label ?? "Choose another package"
       }
+      showVouchers={settings.published_show_vouchers !== false}
       showPackages={settings.published_show_packages}
       packages={packageResult?.data ?? []}
       connection={connection}

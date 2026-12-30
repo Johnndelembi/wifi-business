@@ -63,6 +63,7 @@ type PortalSettingsRow = {
   welcome_message: string;
   background_colour: string;
   button_colour: string;
+  show_vouchers: boolean;
   show_packages: boolean;
   published_welcome_title: string | null;
   published_theme_id: PortalThemeId | null;
@@ -89,6 +90,7 @@ type PortalSettingsRow = {
   published_welcome_message: string | null;
   published_background_colour: string | null;
   published_button_colour: string | null;
+  published_show_vouchers: boolean | null;
   published_show_packages: boolean | null;
   published: boolean;
   published_at: string | null;
@@ -896,6 +898,12 @@ export type Database = {
           target_new_voucher_label: string;
           target_choose_package_label: string;
           target_choose_another_package_label: string;
+        };
+        Returns: boolean;
+      };
+      save_owner_portal_v4: {
+        Args: Database["public"]["Functions"]["save_owner_portal_v3"]["Args"] & {
+          target_show_vouchers: boolean;
         };
         Returns: boolean;
       };

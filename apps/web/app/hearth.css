@@ -5205,9 +5205,6 @@ body {
   height: 44px;
   padding: 4px;
 }
-.portal-check {
-  color: var(--foreground);
-}
 .package-line-actions {
   justify-content: flex-end;
 }

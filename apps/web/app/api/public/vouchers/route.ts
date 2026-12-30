@@ -4,6 +4,7 @@ import { record, stringValue } from "@/lib/account/owner";
 import { authorizeGuestSession } from "@/lib/network/authorize-guest";
 import { readGuestConnection } from "@/lib/network/guest-connection";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isMissingSchemaObject } from "@/lib/supabase/schema-errors";
 import { sessionTokenHash, voucherDigest } from "@/lib/vouchers/codes";
 
 export const runtime = "nodejs";
@@ -56,6 +57,32 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (account === null)
       return Response.json({ error: "WiFi page is unavailable." }, { status: 404 });
+    const portalResult = await admin
+      .from("portal_settings")
+      .select("published,published_show_vouchers")
+      .eq("account_id", account.id)
+      .maybeSingle();
+    let portal = portalResult.data;
+    let portalError = portalResult.error;
+    if (isMissingSchemaObject(portalError)) {
+      const legacy = await admin
+        .from("portal_settings")
+        .select("published")
+        .eq("account_id", account.id)
+        .maybeSingle();
+      portal = legacy.data === null ? null : { ...legacy.data, published_show_vouchers: null };
+      portalError = legacy.error;
+    }
+    if (portalError || portal === null)
+      return Response.json(
+        { error: "Voucher service is temporarily unavailable." },
+        { status: 503 },
+      );
+    if (!portal.published || portal.published_show_vouchers === false)
+      return Response.json(
+        { error: "This WiFi portal is not accepting vouchers right now." },
+        { status: 409 },
+      );
     const rateKey = process.env.SUPABASE_SECRET_KEY ?? "";
     const fingerprint = createHmac("sha256", rateKey)
       .update(`voucher:${context.siteId}:${context.clientMac}`)

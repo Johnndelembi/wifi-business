@@ -30,6 +30,16 @@ complete snapshot. Voucher redemption and mobile-money access rules remain uncha
 - [x] (2026-12-26) Run all 91 offline tests, format/lint/unused/typecheck/build, and the disposable
   migration/RLS/concurrency suite. Apply the additive v3 migration to hosted Supabase, restart the
   local web server on port 3006, and confirm the existing published guest URL returns HTTP 200.
+- [x] (2026-12-30 11:56Z) Add independent Voucher and Buy visibility controls to the owner editor,
+  draft preview, published guest page and new redemption/payment requests. Verify all four
+  combinations, draft isolation and owner-only writes in the disposable database. `npm run verify`
+  passed with 118 offline tests; the full disposable database suite passed, including its new
+  portal-choice contract and concurrency checks. Hosted migration, code publication and live phone
+  acceptance remain separate steps.
+- [x] (2026-12-30) Add a pre-migration compatibility path for the public portal, voucher POST and
+  owner saves after automatic approval review rejected applying the new hosted schema. Existing
+  published portals can continue serving and owners can continue editing older fields until the
+  migration is separately authorized.
 
 ## Surprises & Discoveries
 
@@ -39,6 +49,9 @@ complete snapshot. Voucher redemption and mobile-money access rules remain uncha
   bundled CSS and text; external fonts or image hosts would need extra Omada pre-auth access. An
   uploaded owner logo therefore needs a same-origin public route, while the storage bucket stays
   private.
+- The existing `show_packages` setting already hides Buy and blocks checkout POST. Voucher visibility
+  needs a matching draft/published field and a new redemption POST gate; existing session status
+  polling must continue after a choice is hidden.
 
 ## Decision Log
 
@@ -53,13 +66,20 @@ complete snapshot. Voucher redemption and mobile-money access rules remain uncha
   live page. Expose position, alignment, action copy, primary/secondary colours, shape and layout
   as typed owner settings. No arbitrary markup, scripts, SVG or third-party asset host.
   Date/Author: 2026-12-25 / Codex.
+- Decision: reuse `show_packages` for the Buy switch and add `show_vouchers` for the Voucher switch.
+  Both may be off; the guest then sees a clear unavailable message. Defaults keep existing portals'
+  Voucher choice visible, and hidden choices cannot initiate new transactions. An existing session
+  can still report status. Date/Author: 2026-12-30 / Codex.
 
 ## Outcomes & Retrospective
 
 The first theme schema and automatic device lookup are deployed. Owner feedback rejected the
 visual similarity of the four themes. The revised editor, separate layouts and logo snapshot are
 implemented and verified locally. The additive v3 schema is deployed; the owner authorized the
-application code push. The editor and published page still need a real captive-browser review.
+application code push. The new Voucher choice control and existing Buy choice control now publish
+independent visibility. Their migration and owner-only snapshot contract passed in a disposable
+database. The new schema is not yet applied to hosted Supabase, and the editor and published page
+still need a real captive-browser review.
 
 ## Context And Orientation
 
@@ -108,4 +128,10 @@ The first migration added draft/published `theme_id`, `brand_mark`, `eyebrow_tex
 `announcement_text`, and `footer_note`. The next adds matching draft/published logo path,
 placement, alignment, button colours/shape/layout and action-label columns. Owner PATCH remains
 account scoped; upload and public image routes enforce draft/published isolation. No guest
-submission or controller endpoint changes are required.
+submission or controller endpoint changes were required for the theme work. Choice visibility now
+adds `show_vouchers` and `published_show_vouchers`, reuses `show_packages` for Buy, and saves through
+`save_owner_portal_v4`. The guest voucher POST and checkout POST enforce the published choice flags;
+status GETs remain available. The app falls back to the old published select and v3 save RPC while
+the new column/function is absent, with the Voucher switch disabled until installation. Apply the
+additive migration to make the new switch usable; code can be published first without hiding the
+existing captive portal.

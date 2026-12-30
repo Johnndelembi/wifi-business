@@ -52,9 +52,11 @@ The dashboard has a Light/Dark mode switch, with Light as the default regardless
 appearance setting. A saved choice persists in the browser. The sign-in screens are always dark,
 and everything they open (Contact support, Send feedback) is dark with them.
 
-The guest portal is one phone-first page with voucher entry and, when enabled, a package purchase
-choice. Payment asks for a mobile-money number and waits for the signed provider result before
-requesting device access. A six-digit voucher is redeemed once for one device. The same page reports
+The guest portal is one phone-first page where the owner can independently show voucher entry and
+package purchase choices. A single visible choice fills the choice row; when both are hidden, guests
+see that voucher and purchase options are unavailable. Payment asks for a mobile-money number and
+waits for the signed provider result before requesting device access. A six-digit voucher is
+redeemed once for one device. The same page reports
 controller connection progress and access status. If the AP has not yet reported the guest, the page
 checks automatically for a short period; it does not ask for a manual Connect or Refresh step.
 

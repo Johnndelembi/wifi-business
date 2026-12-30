@@ -5,6 +5,7 @@ import { PortalBrand } from "@/components/portal/portal-brand";
 import { Button, Field, Pill } from "@/components/ui/ui";
 import { formatDuration, formatTzs } from "@/lib/money";
 import type { GuestConnection } from "@/lib/network/guest-connection";
+import { activePortalChoice } from "@/lib/portal-choice";
 import { highContrastTextColour } from "@/lib/portal-colours";
 import type { PortalThemeId } from "@/lib/portal-themes";
 import type { Database } from "@/lib/supabase/database.types";
@@ -32,9 +33,11 @@ function record(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-function statusMessage(status: GuestStatus) {
+function statusMessage(status: GuestStatus, showVouchers: boolean) {
   if (status === "access_ended")
-    return "Your package access has ended. Choose a new package or use a new voucher to reconnect.";
+    return showVouchers
+      ? "Your package access has ended. Choose a new package or use a new voucher to reconnect."
+      : "Your package access has ended. Choose a new package to reconnect.";
   if (status === "online") return "This device is online. Enjoy your connection.";
   if (status === "created")
     return "We are checking the payment request. Keep this page open while it starts.";
@@ -75,6 +78,7 @@ export function GuestCheckout({
   newVoucherLabel,
   choosePackageLabel,
   chooseAnotherPackageLabel,
+  showVouchers,
   showPackages,
   packages,
   connection,
@@ -107,6 +111,7 @@ export function GuestCheckout({
   newVoucherLabel: string;
   choosePackageLabel: string;
   chooseAnotherPackageLabel: string;
+  showVouchers: boolean;
   showPackages: boolean;
   packages: Package[];
   connection: GuestConnection | null;
@@ -311,6 +316,7 @@ export function GuestCheckout({
 
   const packageActive = packages.find((item) => item.id === selectedPackage) ?? null;
   const deviceReady = deviceLookup === "ready" && activeConnection !== null;
+  const activeMode = activePortalChoice(mode, showVouchers, showPackages);
   return (
     <main
       className="public-portal-shell"
@@ -328,6 +334,8 @@ export function GuestCheckout({
             portalId={portalId}
             connection={activeConnection}
             onClaimedChange={setFreeTimeClaimed}
+            showVouchers={showVouchers}
+            showPackages={showPackages}
           />
         ) : null}
         <PortalBrand
@@ -341,13 +349,15 @@ export function GuestCheckout({
           title={title}
         />
 
-        {deviceReady && !freeTimeClaimed ? (
+        {deviceReady && !freeTimeClaimed && activeMode !== null ? (
           <fieldset className="portal-access-tabs" aria-label="Choose how to connect">
-            <Button aria-pressed={mode === "voucher"} onClick={() => setMode("voucher")}>
-              {voucherTabLabel}
-            </Button>
+            {showVouchers ? (
+              <Button aria-pressed={activeMode === "voucher"} onClick={() => setMode("voucher")}>
+                {voucherTabLabel}
+              </Button>
+            ) : null}
             {showPackages ? (
-              <Button aria-pressed={mode === "buy"} onClick={() => setMode("buy")}>
+              <Button aria-pressed={activeMode === "buy"} onClick={() => setMode("buy")}>
                 {buyTabLabel}
               </Button>
             ) : null}
@@ -371,8 +381,16 @@ export function GuestCheckout({
             </Button>
           </>
         ) : null}
-        {deviceReady && !freeTimeClaimed ? (
-          <div hidden={mode !== "voucher"}>
+        {deviceReady && !freeTimeClaimed && activeMode === null ? (
+          <div className="public-payment-state" role="status">
+            <p>
+              Voucher and purchase options are unavailable right now. Ask the WiFi owner about
+              access.
+            </p>
+          </div>
+        ) : null}
+        {deviceReady && !freeTimeClaimed && showVouchers ? (
+          <div hidden={activeMode !== "voucher"}>
             <GuestVoucher
               portalId={portalId}
               connection={activeConnection}
@@ -383,11 +401,7 @@ export function GuestCheckout({
             />
           </div>
         ) : null}
-        {!deviceReady || freeTimeClaimed || mode !== "buy" ? null : !showPackages ? (
-          <div className="public-payment-state">
-            <p>Ask the WiFi owner for a voucher to connect.</p>
-          </div>
-        ) : packages.length === 0 ? (
+        {!deviceReady || freeTimeClaimed || activeMode !== "buy" ? null : packages.length === 0 ? (
           <div className="public-payment-state">
             <p>No packages are available right now. Please try again later.</p>
           </div>
@@ -449,7 +463,7 @@ export function GuestCheckout({
           </form>
         )}
 
-        {deviceReady && mode === "buy" && status !== null ? (
+        {deviceReady && activeMode === "buy" && status !== null ? (
           <div className="public-payment-state" aria-live="polite" role="status">
             <div className="guest-status-title">
               <b>
@@ -483,7 +497,7 @@ export function GuestCheckout({
                     : status}
               </Pill>
             </div>
-            <p>{statusMessage(status)}</p>
+            <p>{statusMessage(status, showVouchers)}</p>
             {statusDetails !== null ? (
               <p>
                 {statusDetails.packageName} · {formatDuration(statusDetails.durationMinutes)} ·{" "}

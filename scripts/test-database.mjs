@@ -62,6 +62,7 @@ for (const file of readdirSync("supabase/migrations")
 psql(["-f", "supabase/tests/workspace.sql"]);
 psql(["-f", "supabase/tests/portal-themes.sql"]);
 psql(["-f", "supabase/tests/portal-composer-v3.sql"]);
+psql(["-f", "supabase/tests/portal-choice-visibility.sql"]);
 psql(["-f", "supabase/tests/direct-inform.sql"]);
 psql(["-f", "supabase/tests/device-signal-and-income.sql"]);
 psql(["-f", "supabase/tests/overview-period-metrics.sql"]);

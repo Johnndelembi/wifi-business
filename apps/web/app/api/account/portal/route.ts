@@ -58,6 +58,7 @@ export async function PATCH(request: Request) {
   const newVoucherLabel = buttonLabel(body?.newVoucherLabel);
   const choosePackageLabel = buttonLabel(body?.choosePackageLabel);
   const chooseAnotherPackageLabel = buttonLabel(body?.chooseAnotherPackageLabel);
+  const showVouchers = body?.showVouchers;
   const showPackages = body?.showPackages;
   const action = body?.action;
   if (
@@ -100,6 +101,7 @@ export async function PATCH(request: Request) {
     choosePackageLabel === null ||
     chooseAnotherPackageLabel === null ||
     (body !== null && ("logoStoragePath" in body || "logo_storage_path" in body)) ||
+    typeof showVouchers !== "boolean" ||
     typeof showPackages !== "boolean" ||
     (action !== "save" && action !== "publish" && action !== "unpublish")
   ) {
@@ -115,7 +117,7 @@ export async function PATCH(request: Request) {
           .maybeSingle()
       : null;
 
-  const { data, error } = await owner.supabase.rpc("save_owner_portal_v3", {
+  const portalArgs = {
     target_account_id: owner.accountId,
     target_business_name: businessName,
     target_support_phone: supportPhone,
@@ -145,7 +147,22 @@ export async function PATCH(request: Request) {
     target_new_voucher_label: newVoucherLabel,
     target_choose_package_label: choosePackageLabel,
     target_choose_another_package_label: chooseAnotherPackageLabel,
+  } as const;
+  let { data, error } = await owner.supabase.rpc("save_owner_portal_v4", {
+    ...portalArgs,
+    target_show_vouchers: showVouchers,
   });
+  if (error !== null && isMissingSchemaObject(error)) {
+    if (!showVouchers && action !== "unpublish")
+      return Response.json(
+        {
+          error:
+            "Voucher choice settings are not installed yet. Apply the portal settings migration.",
+        },
+        { status: 503 },
+      );
+    ({ data, error } = await owner.supabase.rpc("save_owner_portal_v3", portalArgs));
+  }
   if (error !== null && isMissingSchemaObject(error)) {
     return Response.json(
       { error: "Portal settings are not installed. Apply the owner workspace migration." },

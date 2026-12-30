@@ -27,7 +27,9 @@ voucher agents use email/password.
 
 `portal_settings` stores draft fields separately from a complete published snapshot. The owner-only
 portal RPC validates copy, theme, layout, logo position, alignment, action labels and button colours;
-the public `/wifi/<portal-id>` route reads only published fields. Four bundled CSS themes provide
+the public `/wifi/<portal-id>` route reads only published fields. Voucher and Buy visibility are
+independent published settings. The voucher redemption and checkout POST routes reject new attempts
+for hidden choices while existing session status reads continue. Four bundled CSS themes provide
 different page compositions without external guest asset hosts. The logo upload route accepts small
 validated raster files into private Supabase Storage under an immutable account-scoped path. The
 authenticated preview reads the draft logo, while a same-origin public route serves only the active

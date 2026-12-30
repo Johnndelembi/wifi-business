@@ -24,10 +24,14 @@ export function GuestFreeTime({
   portalId,
   connection,
   onClaimedChange,
+  showVouchers,
+  showPackages,
 }: {
   portalId: string;
   connection: GuestConnection;
   onClaimedChange: (claimed: boolean) => void;
+  showVouchers: boolean;
+  showPackages: boolean;
 }) {
   const storageKey = `hashinet:free-time:${portalId}:${connection.storageKey}`;
   const retryToken = useRef<string | null>(null);
@@ -197,7 +201,13 @@ export function GuestFreeTime({
             {status === "online"
               ? `${minutes === null ? "Free access" : formatDuration(minutes)} was granted to this device.`
               : status === "expired"
-                ? "Choose a package or voucher to reconnect."
+                ? showVouchers && showPackages
+                  ? "Choose a package or voucher to reconnect."
+                  : showVouchers
+                    ? "Use a voucher to reconnect."
+                    : showPackages
+                      ? "Choose a package to reconnect."
+                      : "Ask the WiFi owner about reconnecting."
                 : "Your free time is reserved. Waiting for controller confirmation."}
           </p>
           {status === "online" && expiresAt ? (
