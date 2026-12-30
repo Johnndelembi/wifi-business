@@ -104,10 +104,13 @@ export function DeviceSessionDetail({
     async (signal?: AbortSignal) => {
       setUsageLoading(true);
       setUsageError("");
-      const response = await fetch(`/api/account/sessions/${encodeURIComponent(sessionId)}/usage`, {
-        cache: "no-store",
-        signal,
-      }).catch(() => null);
+      const response = await fetch(
+        `/api/account/device-usage?sessionId=${encodeURIComponent(sessionId)}`,
+        {
+          cache: "no-store",
+          signal,
+        },
+      ).catch(() => null);
       if (signal?.aborted) return;
       const body = response === null ? null : record(await response.json().catch(() => null));
       if (signal?.aborted) return;

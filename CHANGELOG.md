@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Connected-device usage refresh now uses an explicit session ID on a static owner-scoped endpoint.
+  The legacy nested URL remains available, and the same current-session, controller and data-cap
+  checks apply to both paths.
 - Added a “?” help control on Transactions that explains each payment status and distinguishes
   successful collection from controller-confirmed WiFi access. Status names are now capitalized in
   the filter and list.

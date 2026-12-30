@@ -88,6 +88,11 @@ own period metric returns only that active membership's total and Tanzania daily
 alone is not income; neither metric represents a recorded cash receipt (ADR-0038). Firmware/AP setup and timed
 guest access require physical acceptance even after offline tests and controller profile checks pass.
 
+Connected-device usage refresh reads an explicit session ID through an owner-only route. The server
+checks account ownership and the exact live Omada client before showing current download/upload
+counters; a package data cap comes from the saved entitlement snapshot. A disconnected or expired
+session has no current usage reading.
+
 Owners can also save device bindings and explicitly authorize the selected package without a
 sale. Verify its exact live MAC/IP/AP/site/SSID before granting access; saving alone grants nothing.
 Preserve manual approval and immutable package snapshots as a separate entitlement source. Bindings
