@@ -5,8 +5,9 @@
 - Captive portal owners can switch Voucher and Buy choices on or off independently in the editor.
   The phone preview updates immediately; publishing hides disabled choices and blocks new guest
   voucher or payment attempts for those choices. Existing guest status checks remain available.
-  Until the additive schema migration is installed, existing portals and saves continue through
-  their legacy settings and the new Voucher switch indicates that setup is pending.
+  The additive migration was applied to hosted Supabase after disposable database tests passed;
+  the columns, function permissions, migration record and published-row backfill were read back.
+  The app retains a compatibility path for deployments where the schema is not yet installed.
 - Connected-device usage refresh now uses an explicit session ID on a static owner-scoped endpoint.
   The legacy nested URL remains available, and the same current-session, controller and data-cap
   checks apply to both paths.

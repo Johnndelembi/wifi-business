@@ -40,6 +40,11 @@ complete snapshot. Voucher redemption and mobile-money access rules remain uncha
   owner saves after automatic approval review rejected applying the new hosted schema. Existing
   published portals can continue serving and owners can continue editing older fields until the
   migration is separately authorized.
+- [x] (2026-12-30) Commit and push the verified choice controls as `95a234e`. After explicit owner
+  approval, confirm the choice migration is the only pending hosted migration, apply it with
+  `npm run db:deploy`, and read back both columns, the authenticated-only function grant, migration
+  history and published-row backfill. All readback checks passed. Live captive-browser acceptance
+  remains pending.
 
 ## Surprises & Discoveries
 
@@ -78,8 +83,8 @@ visual similarity of the four themes. The revised editor, separate layouts and l
 implemented and verified locally. The additive v3 schema is deployed; the owner authorized the
 application code push. The new Voucher choice control and existing Buy choice control now publish
 independent visibility. Their migration and owner-only snapshot contract passed in a disposable
-database. The new schema is not yet applied to hosted Supabase, and the editor and published page
-still need a real captive-browser review.
+database. The choice migration is applied to hosted Supabase and read back successfully. The editor
+and published page still need a real captive-browser review.
 
 ## Context And Orientation
 
@@ -132,6 +137,5 @@ submission or controller endpoint changes were required for the theme work. Choi
 adds `show_vouchers` and `published_show_vouchers`, reuses `show_packages` for Buy, and saves through
 `save_owner_portal_v4`. The guest voucher POST and checkout POST enforce the published choice flags;
 status GETs remain available. The app falls back to the old published select and v3 save RPC while
-the new column/function is absent, with the Voucher switch disabled until installation. Apply the
-additive migration to make the new switch usable; code can be published first without hiding the
-existing captive portal.
+the new column/function is absent, with the Voucher switch disabled until installation. The hosted
+schema now includes that migration; the fallback remains useful during staged deploys.
